@@ -15,7 +15,13 @@ test('menu button opens navigation on a phone', async ({ page }) => {
 
 for (const path of ALL_PATHS) {
   test(`no horizontal page scroll on ${path}`, async ({ page }) => {
-    await openApp(page, path);
+    if (path === '/welcome') {
+      // The landing header hides the mode badge on phones, so openApp's wait doesn't apply.
+      await page.goto(path);
+      await expect(page.getByRole('link', { name: /Open the dashboard/ }).first()).toBeVisible();
+    } else {
+      await openApp(page, path);
+    }
     await page.waitForTimeout(1000);
     const overflow = await page.evaluate(() => {
       const w = document.documentElement.clientWidth;
