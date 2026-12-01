@@ -34,7 +34,7 @@ function requestLog(req: Request, res: Response, next: NextFunction): void {
   next();
 }
 
-export function createApp({ config, db, sims = new SimSessionStore() }: AppDeps) {
+export function createApp({ config, db, sims = new SimSessionStore(db) }: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.TRUST_PROXY);

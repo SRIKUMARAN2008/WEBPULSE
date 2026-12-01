@@ -1,5 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.js';
+import { SimSessionStore } from '../src/sim/sessions.js';
 import { makeApp } from './helpers.js';
 
 describe('simulation disabled', () => {
@@ -145,5 +147,59 @@ describe('simulation enabled', () => {
     await request(ctx.app).get(`/api/sim/sessions/${id}`).expect(404);
     // An unknown session header no longer injects anything.
     await probe(id).expect(200);
+  });
+});
+
+// Serverless hosts run several instances, each with its own memory, and route each request to
+// any of them. Sessions must work no matter which instance a request lands on.
+describe('simulation across server instances', () => {
+  let ctx: Awaited<ReturnType<typeof makeApp>>;
+  let other: ReturnType<typeof createApp>;
+  beforeAll(async () => {
+    ctx = await makeApp({ SIMULATION_ENABLED: 'true', SIM_HANG_MS: '300' });
+    other = createApp({
+      config: ctx.config,
+      db: ctx.db,
+      sims: new SimSessionStore(ctx.db, { refreshMs: 0, flushMs: 0 }),
+    });
+  });
+  afterAll(async () => {
+    await ctx.db.close();
+  });
+
+  it('shares sessions, faults, stats and deletes between instances', async () => {
+    const id = (await request(ctx.app).post('/api/sim/sessions').send({ seed: 1 }).expect(201)).body
+      .id as string;
+
+    // Created on one instance, known on the other.
+    await request(other).get(`/api/sim/sessions/${id}`).expect(200);
+
+    // A profile set on one instance is applied by the other.
+    await request(ctx.app)
+      .put(`/api/sim/sessions/${id}/profile`)
+      .send({
+        profile: { latencyMs: 0, jitterMs: 0, failureRate: 1, timeoutRate: 0, offline: false },
+      })
+      .expect(200);
+    const res = await request(other).get('/api/probe').set('X-WebPulse-Sim', id).expect(503);
+    expect(res.headers['x-webpulse-simulated']).toBe('1');
+
+    // Stats counted on the other instance show up on the first.
+    const state = await request(ctx.app).get(`/api/sim/sessions/${id}`).expect(200);
+    expect(state.body.stats).toMatchObject({ requests: 1, failures: 1 });
+
+    // A scenario started on the other instance is visible on the first.
+    await request(other)
+      .post(`/api/sim/sessions/${id}/scenario`)
+      .send({ name: 'recovery' })
+      .expect(200);
+    const running = await request(ctx.app).get(`/api/sim/sessions/${id}`).expect(200);
+    expect(running.body.scenario).toMatchObject({ name: 'recovery', phaseName: 'outage' });
+    expect(running.body.stats.requests).toBe(0);
+
+    // Deleted on one instance, gone on the other.
+    await request(ctx.app).delete(`/api/sim/sessions/${id}`).expect(204);
+    await request(other).get(`/api/sim/sessions/${id}`).expect(404);
+    await request(other).get('/api/probe').set('X-WebPulse-Sim', id).expect(200);
   });
 });

@@ -59,6 +59,31 @@ CREATE TABLE change_log (
 CREATE INDEX change_log_workspace_seq ON change_log (workspace_id, seq);
 `,
   },
+  {
+    // Simulation sessions are shared through the database so that every server instance (several
+    // serverless instances on Vercel) applies the same faults and knows the same sessions.
+    // Stats columns are additive counters; stats_epoch changes when they are cleared, so late
+    // deltas from before a reset are dropped instead of being added to the new run.
+    name: '002_sim_sessions',
+    sql: `
+CREATE TABLE sim_sessions (
+  id uuid PRIMARY KEY,
+  seed bigint NOT NULL,
+  config jsonb NOT NULL,
+  revision integer NOT NULL DEFAULT 1,
+  stats_epoch integer NOT NULL DEFAULT 1,
+  requests integer NOT NULL DEFAULT 0,
+  delayed integer NOT NULL DEFAULT 0,
+  total_delay_ms bigint NOT NULL DEFAULT 0,
+  failures integer NOT NULL DEFAULT 0,
+  timeouts integer NOT NULL DEFAULT 0,
+  disconnects integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_seen timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX sim_sessions_last_seen ON sim_sessions (last_seen);
+`,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

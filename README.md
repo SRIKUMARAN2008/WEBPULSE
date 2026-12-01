@@ -222,7 +222,7 @@ WEBPULSE/
 
 Project settings: install `npm ci --include=dev`, build `node scripts/build-vercel.mjs`, default function region `sin1`, plus `SIMULATION_ENABLED=true`, `SIM_HANG_MS=15000`, `TRUST_PROXY=1`, `LOG_REQUESTS=false` and the two database URLs.
 
-Two differences from a long-running server: Sim Lab sessions live in the function instance's memory, so a fresh instance ends any running scenario and the Sim Lab reports the session as gone; and a simulated disconnect reaches the browser as an HTTP 500 rather than a dropped connection. The client treats both the same way (failed sample, op kept and retried). The first request after a quiet period pays a cold start of a few seconds.
+Vercel runs several function instances side by side and sends each request to any of them, so Sim Lab sessions are stored in Postgres (`sim_sessions`) and cached per instance for at most a second: every instance applies the same faults and reports the same session. One difference from a long-running server remains: a simulated disconnect reaches the browser as an HTTP 500 rather than a dropped connection. The client treats it like a drop (failed sample, op kept and retried). The first request after a quiet period pays a cold start of a few seconds.
 
 </details>
 

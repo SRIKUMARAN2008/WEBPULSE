@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import type { Config } from '../config.js';
 import { HttpError } from '../lib/http.js';
-import type { SimSession, SimSessionStore } from '../sim/sessions.js';
+import type { SimSessionStore, SimSessionView } from '../sim/sessions.js';
 
 const SeedSchema = z
   .number()
@@ -41,47 +41,47 @@ export function simRoutes(store: SimSessionStore, config: Config): Router {
     next();
   });
 
-  const load = (id: unknown): SimSession => {
-    const session = store.get(z.string().uuid().parse(id));
-    if (!session) throw new HttpError(404, 'unknown simulation session');
-    return session;
+  const id = (raw: unknown): string => z.string().uuid().parse(raw);
+  const found = (view: SimSessionView | undefined): SimSessionView => {
+    if (!view) throw new HttpError(404, 'unknown simulation session');
+    return view;
   };
 
-  r.post('/sessions', (req, res) => {
+  r.post('/sessions', async (req, res) => {
     const { seed } = z.object({ seed: SeedSchema.optional() }).parse(req.body ?? {});
-    res.status(201).json(store.view(store.create(seed)));
+    res.status(201).json(await store.create(seed));
   });
 
-  r.get('/sessions/:id', (req, res) => {
-    res.json(store.view(load(req.params.id)));
+  r.get('/sessions/:id', async (req, res) => {
+    res.json(found(await store.view(id(req.params.id))));
   });
 
-  r.put('/sessions/:id/profile', (req, res) => {
-    const session = load(req.params.id);
+  r.put('/sessions/:id/profile', async (req, res) => {
+    const sessionId = id(req.params.id);
     const body = ProfileBodySchema.parse(req.body);
-    if ('preset' in body) store.setProfile(session, SIM_PRESETS[body.preset], body.preset);
-    else store.setProfile(session, body.profile, null);
-    res.json(store.view(session));
+    const view =
+      'preset' in body
+        ? await store.setProfile(sessionId, SIM_PRESETS[body.preset], body.preset)
+        : await store.setProfile(sessionId, body.profile, null);
+    res.json(found(view));
   });
 
-  r.post('/sessions/:id/scenario', (req, res) => {
-    const session = load(req.params.id);
+  r.post('/sessions/:id/scenario', async (req, res) => {
+    const sessionId = id(req.params.id);
     const body = ScenarioBodySchema.parse(req.body ?? {});
     const def = body.scenario ?? (body.name ? SCENARIOS[body.name] : undefined);
     if (!def) throw new HttpError(400, 'give a scenario name or a scenario definition');
-    store.startScenario(session, def, body.seed);
-    res.json(store.view(session));
+    res.json(found(await store.startScenario(sessionId, def, body.seed)));
   });
 
-  r.post('/sessions/:id/reset', (req, res) => {
-    const session = load(req.params.id);
-    store.reset(session);
-    res.json(store.view(session));
+  r.post('/sessions/:id/reset', async (req, res) => {
+    res.json(found(await store.reset(id(req.params.id))));
   });
 
-  r.delete('/sessions/:id', (req, res) => {
-    load(req.params.id);
-    store.delete(String(req.params.id));
+  r.delete('/sessions/:id', async (req, res) => {
+    if (!(await store.delete(id(req.params.id)))) {
+      throw new HttpError(404, 'unknown simulation session');
+    }
     res.status(204).end();
   });
 
