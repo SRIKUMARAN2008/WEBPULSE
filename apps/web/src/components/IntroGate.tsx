@@ -24,6 +24,19 @@ export function skipIntro(): boolean {
   return navigator.webdriver || new URLSearchParams(location.search).has('nointro');
 }
 
+let resolveIntroDone: () => void = () => {};
+/**
+ * Settles once the intro has handed the page over (at once when it is skipped), so entrance
+ * animations and smooth scrolling don't start underneath the overlay.
+ */
+export const introDone = new Promise<void>((resolve) => {
+  resolveIntroDone = resolve;
+});
+export function markIntroDone() {
+  resolveIntroDone();
+}
+if (skipIntro()) markIntroDone();
+
 /** Spinner, logo and status line of the boot screen. */
 export function BootContent({ line }: { line: number }) {
   return (

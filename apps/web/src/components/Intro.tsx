@@ -1,7 +1,13 @@
 import { Play, Volume2, VolumeX } from 'lucide-react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BOOT_LINES, BootContent, OVERLAY_CLASS, skipIntro } from '@/components/IntroGate';
+import {
+  BOOT_LINES,
+  BootContent,
+  markIntroDone,
+  OVERLAY_CLASS,
+  skipIntro,
+} from '@/components/IntroGate';
 import {
   canAutoplay,
   INTRO_BEATS_S,
@@ -124,6 +130,10 @@ export function Intro() {
   }, [phase, finish]);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  useEffect(() => {
+    if (phase === 'done') markIntroDone();
+  }, [phase]);
 
   const enter = async (withSound: boolean) => {
     chooseSound(withSound);
