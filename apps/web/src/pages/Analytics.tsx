@@ -11,7 +11,7 @@ import {
   Waypoints,
 } from 'lucide-react';
 import { PeakChart } from '@/components/ui/peak-chart';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { LineChart } from '../components/LineChart';
 import { EventList } from '../components/panels';
 import {
@@ -129,40 +129,160 @@ function PeakLatency({ history }: { history: HistoryPoint[] }) {
 const pctFmt = (v: number) => `${Math.round(v * 100)}%`;
 const msFmt = (v: number) => `${Math.round(v)}`;
 
-function TimeInMode({ modes }: { modes: NetworkMode[] }) {
-  const total = modes.length;
-  if (total === 0) return null;
-  const counts = NETWORK_MODES.map((m) => ({ m, n: modes.filter((x) => x === m).length })).filter(
-    (c) => c.n > 0,
+/** Live value chips for a card header: a coloured tick, a label and the latest reading. */
+function Readout({ items }: { items: { label: string; value: string; color: string }[] }) {
+  return (
+    <div className="flex flex-wrap justify-end gap-1.5">
+      {items.map((it) => (
+        <span
+          key={it.label}
+          className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px]"
+          style={{
+            borderColor: `color-mix(in oklab, ${it.color} 35%, transparent)`,
+            background: `color-mix(in oklab, ${it.color} 10%, transparent)`,
+          }}
+        >
+          <span
+            className="h-1.5 w-1.5 rounded-full"
+            style={{ background: it.color, boxShadow: `0 0 8px ${it.color}` }}
+            aria-hidden
+          />
+          <span className="text-muted">{it.label}</span>
+          <span className="num font-medium text-ink">{it.value}</span>
+        </span>
+      ))}
+    </div>
   );
+}
+
+/** Latest non-null value of a series. */
+function latest<T>(values: (T | null)[]): T | null {
+  for (let k = values.length - 1; k >= 0; k--) if (values[k] !== null) return values[k]!;
+  return null;
+}
+
+/** 31 → "31s", 125 → "2m 05s". History holds one point per second. */
+function fmtDur(s: number) {
+  if (s < 60) return `${s}s`;
+  return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+}
+
+/** Consecutive points in the same mode, oldest first. */
+function modeRuns(history: HistoryPoint[]) {
+  const runs: { mode: NetworkMode; from: number; to: number; n: number }[] = [];
+  for (const p of history) {
+    const last = runs.at(-1);
+    if (last && last.mode === p.mode) {
+      last.to = p.t;
+      last.n++;
+    } else runs.push({ mode: p.mode, from: p.t, to: p.t, n: 1 });
+  }
+  return runs;
+}
+
+function StateTimeline({ history }: { history: HistoryPoint[] }) {
+  const runs = useMemo(() => modeRuns(history), [history]);
+  const total = history.length;
+  const current = runs.at(-1);
+  if (!current) return <p className="py-6 text-center text-sm text-faint">No samples yet.</p>;
+  const hex = MODE_HEX[current.mode];
+  const counts = NETWORK_MODES.map((m) => ({
+    m,
+    n: runs.filter((r) => r.mode === m).reduce((s, r) => s + r.n, 0),
+  })).filter((c) => c.n > 0);
+
   return (
     <div>
-      <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-        {counts.map((c) => (
-          <span
-            key={c.m}
-            className="first:rounded-l-full last:rounded-r-full"
-            style={{ width: `${(c.n / total) * 100}%`, background: MODE_HEX[c.m] }}
-          />
-        ))}
-      </div>
-      <ul className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-        {counts.map((c) => (
-          <li
-            key={c.m}
-            className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5"
-          >
+      <div className="flex items-end justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span className="relative grid h-9 w-9 place-items-center" aria-hidden>
             <span
-              className="h-2 w-2 rounded-sm"
-              style={{ background: MODE_HEX[c.m] }}
-              aria-hidden
+              className="absolute inset-0 animate-ping rounded-full opacity-30"
+              style={{ background: hex, animationDuration: '2.4s' }}
             />
-            <span className="text-muted">{MODE_STYLE[c.m].label}</span>
-            <span className="num ml-auto text-ink">
-              {c.n}s · {Math.round((c.n / total) * 100)}%
-            </span>
-          </li>
-        ))}
+            <span
+              className="h-3.5 w-3.5 rounded-full"
+              style={{ background: hex, boxShadow: `0 0 14px 2px ${hex}` }}
+            />
+          </span>
+          <div>
+            <div className="text-[11px] uppercase tracking-[0.14em] text-faint">Now</div>
+            <div className="display text-2xl font-semibold leading-none" style={{ color: hex }}>
+              {MODE_STYLE[current.mode].label}
+            </div>
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="num text-2xl font-medium leading-none text-ink">{fmtDur(current.n)}</div>
+          <div className="mt-1 text-xs text-muted">in this mode</div>
+        </div>
+      </div>
+
+      <div
+        className="glow-chart mt-5"
+        style={{ '--glow': hex } as CSSProperties}
+        role="img"
+        aria-label={`Network mode over time: ${runs.map((r) => `${MODE_STYLE[r.mode].label} ${fmtDur(r.n)}`).join(', ')}`}
+      >
+        <div className="px-3.5 pb-2 pt-3">
+          <div className="flex h-10 gap-[3px]">
+            {runs.map((r, k) => (
+              <span
+                key={r.from}
+                title={`${MODE_STYLE[r.mode].label} · ${fmtDur(r.n)} · ${fmtTime(r.from)}–${fmtTime(r.to)}`}
+                className="relative min-w-[3px] rounded-md"
+                style={{
+                  flexGrow: r.n,
+                  flexBasis: 0,
+                  background: `linear-gradient(to top, ${MODE_HEX[r.mode]}, color-mix(in oklab, ${MODE_HEX[r.mode]} 30%, transparent))`,
+                  boxShadow: `0 0 16px -2px color-mix(in oklab, ${MODE_HEX[r.mode]} 70%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.35)`,
+                }}
+              >
+                {k === runs.length - 1 && (
+                  <span
+                    className="absolute -right-[3px] top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-white"
+                    style={{ boxShadow: `0 0 10px 3px ${MODE_HEX[r.mode]}` }}
+                    aria-hidden
+                  />
+                )}
+              </span>
+            ))}
+          </div>
+          <div className="num mt-2 flex justify-between text-[10px] text-[rgb(206_214_236/0.6)]">
+            <span>{fmtTime(runs[0]!.from)}</span>
+            <span>now</span>
+          </div>
+        </div>
+      </div>
+
+      <ul className="mt-4 space-y-2.5">
+        {counts.map((c) => {
+          const pct = c.n / total;
+          return (
+            <li key={c.m} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 text-xs">
+              <span className="flex items-center gap-2 text-muted">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ background: MODE_HEX[c.m], boxShadow: `0 0 8px ${MODE_HEX[c.m]}` }}
+                  aria-hidden
+                />
+                {MODE_STYLE[c.m].label}
+              </span>
+              <span className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+                <span
+                  className="block h-full rounded-full transition-[width] duration-700"
+                  style={{
+                    width: `${Math.max(2, pct * 100)}%`,
+                    background: `linear-gradient(90deg, color-mix(in oklab, ${MODE_HEX[c.m]} 40%, transparent), ${MODE_HEX[c.m]})`,
+                  }}
+                />
+              </span>
+              <span className="num text-ink">
+                {fmtDur(c.n)} <span className="text-faint">· {Math.round(pct * 100)}%</span>
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -239,6 +359,15 @@ export default function Analytics() {
     };
   }, [history]);
   const transitions = events.filter((e) => e.kind === 'transition').length;
+  const now = {
+    lat: latest(history.map((p) => p.latencyMs)),
+    p50: latest(history.map((p) => p.p50LatencyMs)),
+    fail: history.at(-1)?.failureRate ?? 0,
+    timeout: history.at(-1)?.timeoutRate ?? 0,
+    risk: latest(history.map((p) => p.risk)),
+    conf: latest(history.map((p) => p.confidence)),
+  };
+  const anyFailures = history.some((p) => p.failureRate > 0 || p.timeoutRate > 0);
 
   return (
     <>
@@ -267,7 +396,18 @@ export default function Analytics() {
       <div className="stagger mb-4 grid gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
         <PeakLatency history={history} />
         <div className="grid min-w-0 gap-4">
-          <Card title="Latency (ms)" icon={ChartSpline}>
+          <Card
+            title="Latency (ms)"
+            icon={ChartSpline}
+            aside={
+              <Readout
+                items={[
+                  { label: 'EWMA', value: fmtMs(now.lat), color: 'var(--color-accent)' },
+                  { label: 'p50', value: fmtMs(now.p50), color: '#a3a8ba' },
+                ]}
+              />
+            }
+          >
             <LineChart
               variant="glow"
               title="Latency over the last five minutes"
@@ -289,8 +429,21 @@ export default function Analytics() {
               ]}
             />
           </Card>
-          <Card title="Failures (10 s window)" icon={CircleAlert}>
+          <Card
+            title="Failures (10 s window)"
+            icon={CircleAlert}
+            aside={
+              <Readout
+                items={[
+                  { label: 'fail', value: pctFmt(now.fail), color: '#fb7185' },
+                  { label: 'timeout', value: pctFmt(now.timeout), color: '#fbbf24' },
+                ]}
+              />
+            }
+          >
             <LineChart
+              variant="glow"
+              glowColor={anyFailures ? '#fb7185' : MODE_HEX.HEALTHY}
               title="Failure and timeout rate over the last five minutes"
               times={times}
               modes={modes}
@@ -314,7 +467,26 @@ export default function Analytics() {
         </div>
       </div>
       <div className="stagger grid gap-4 lg:grid-cols-2">
-        <Card title="Prediction history" icon={Radar}>
+        <Card
+          title="Prediction history"
+          icon={Radar}
+          aside={
+            <Readout
+              items={[
+                {
+                  label: 'risk',
+                  value: now.risk === null ? 'n/a' : pctFmt(now.risk),
+                  color: '#f472b6',
+                },
+                {
+                  label: 'conf',
+                  value: now.conf === null ? 'n/a' : pctFmt(now.conf),
+                  color: '#a78bfa',
+                },
+              ]}
+            />
+          }
+        >
           <LineChart
             variant="glow"
             title="Forecast risk and confidence over the last five minutes"
@@ -341,8 +513,17 @@ export default function Analytics() {
             samples.
           </p>
         </Card>
-        <Card title="State timeline" icon={Waypoints}>
-          <TimeInMode modes={modes} />
+        <Card
+          title="State timeline"
+          icon={Waypoints}
+          aside={
+            <span className="chip border-line text-muted">
+              <span className="num text-ink">{transitions}</span> change
+              {transitions === 1 ? '' : 's'}
+            </span>
+          }
+        >
+          <StateTimeline history={history} />
           <div className="mt-5">
             <EventList limit={40} kinds={['transition']} />
           </div>

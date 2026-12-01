@@ -23,6 +23,8 @@ interface Props {
    * in the first series' colour, a fading grid, glowing lines that draw in, and a live dot.
    */
   variant?: 'plain' | 'glow';
+  /** Glow variant only: colour of the panel light and grid. Defaults to the first series' colour. */
+  glowColor?: string;
 }
 
 /**
@@ -38,9 +40,11 @@ export function LineChart({
   modes,
   height = 190,
   variant = 'plain',
+  glowColor,
 }: Props) {
   const id = useId();
   const glow = variant === 'glow';
+  const accent = glowColor ?? series[0]?.color ?? 'var(--color-accent)';
   const [box, width] = useChartWidth<HTMLDivElement>();
   const pad = { l: 46, r: glow ? 16 : 10, t: glow ? 16 : 10, b: modes ? 24 : 12 };
   const start = times[0] ?? 0;
@@ -74,13 +78,14 @@ export function LineChart({
     <figure>
       <div
         className={glow ? 'glow-chart relative' : 'relative'}
-        style={glow ? ({ '--glow': series[0]?.color } as CSSProperties) : undefined}
+        style={glow ? ({ '--glow': accent } as CSSProperties) : undefined}
         ref={box}
       >
         {glow ? (
           <svg {...svgProps}>
             <GlowPlot
               id={id}
+              accent={accent}
               width={width}
               height={height}
               pad={pad}
@@ -214,6 +219,7 @@ const LABEL_FILL = 'rgb(206 214 236 / 0.6)';
 
 interface GlowPlotProps {
   id: string;
+  accent: string;
   width: number;
   height: number;
   pad: { l: number; r: number; t: number; b: number };
@@ -263,6 +269,7 @@ function GlowDot({
 
 function GlowPlot({
   id,
+  accent,
   width,
   height,
   pad,
@@ -332,9 +339,9 @@ function GlowPlot({
           </linearGradient>
         ))}
         <linearGradient id={`${id}-xh`} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={lead?.color} stopOpacity="0" />
-          <stop offset="0.5" stopColor={lead?.color} stopOpacity="0.55" />
-          <stop offset="1" stopColor={lead?.color} stopOpacity="0" />
+          <stop offset="0" stopColor={accent} stopOpacity="0" />
+          <stop offset="0.5" stopColor={accent} stopOpacity="0.55" />
+          <stop offset="1" stopColor={accent} stopOpacity="0" />
         </linearGradient>
         <filter id={`${id}-blur`} x="-10%" y="-50%" width="120%" height="200%">
           <feGaussianBlur stdDeviation="4" />
@@ -344,7 +351,7 @@ function GlowPlot({
         </clipPath>
       </defs>
 
-      <g mask={`url(#${id}-grid)`} stroke={lead?.color} strokeOpacity="0.22" strokeWidth="1">
+      <g mask={`url(#${id}-grid)`} stroke={accent} strokeOpacity="0.22" strokeWidth="1">
         {Array.from({ length: cols * 2 + 1 }, (_, k) => {
           const gx = cx + (k - cols) * GRID_DX;
           return gx < 0 || gx > width ? null : (
