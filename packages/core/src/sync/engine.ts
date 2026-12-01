@@ -127,8 +127,12 @@ export class SyncEngine {
     return this.consecutiveFailures;
   }
 
-  async enqueue(op: Operation): Promise<QueuedOp> {
-    const queued: QueuedOp = {
+  /**
+   * Builds the queued form of an op (assigning its sequence number) without persisting it, so a
+   * caller can write it in the same storage transaction as the local entity change.
+   */
+  prepare(op: Operation): QueuedOp {
+    return {
       ...op,
       seq: ++this.seq,
       status: 'pending',
@@ -139,8 +143,17 @@ export class SyncEngine {
       serverEntity: null,
       replayed: false,
     };
+  }
+
+  async enqueue(op: Operation): Promise<QueuedOp> {
+    const queued = this.prepare(op);
     await this.store.putMany([queued]);
     return queued;
+  }
+
+  /** Lets the next run go immediately (e.g. after the network comes back). */
+  clearBackoff(): void {
+    this.notBefore = 0;
   }
 
   async list(): Promise<QueuedOp[]> {

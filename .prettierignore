@@ -4,3 +4,5 @@ coverage
 docs/plan-src
 *.pdf
 package-lock.json
+READINESS_CHECKLIST.md
+dev-dist

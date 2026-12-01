@@ -104,7 +104,21 @@ export function createApp({ config, db, sims = new SimSessionStore() }: AppDeps)
 
   if (config.WEB_DIST && existsSync(config.WEB_DIST)) {
     const dist = path.resolve(config.WEB_DIST);
-    app.use(express.static(dist, { index: false, maxAge: '1h' }));
+    app.use(
+      express.static(dist, {
+        index: false,
+        maxAge: '1h',
+        setHeaders(res, file) {
+          // The service worker and shell must always revalidate, or users get stuck on old versions.
+          const name = path.basename(file);
+          if (name === 'sw.js' || name === 'index.html' || name.endsWith('.webmanifest')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else if (file.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      }),
+    );
     // Client-side routes fall back to the SPA shell; the service worker must never be cached.
     app.get(/^\/(?!api\/).*/, (_req, res) => {
       res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'index.html'));

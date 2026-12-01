@@ -14,7 +14,7 @@ WebPulse measures real network conditions, forecasts short-term degradation, ada
 | --------------- | ----------------------------------------------------------------------------------------------------------- |
 | `packages/core` | Shared, I/O-free logic: monitoring features, heuristic predictor, state machine, adaptation policy, backoff |
 | `apps/server`   | Express API: workspaces, tasks/notes, sync push/pull, search, media, simulation                             |
-| `apps/web`      | React SPA (Day 3)                                                                                           |
+| `apps/web`      | React SPA: Overview, Workspace (offline-first), Simulation Lab; service worker; IndexedDB                   |
 | `docs/`         | Requirements, architecture, analysis, plan                                                                  |
 
 ## Develop
@@ -23,14 +23,30 @@ Requires Node.js 20+.
 
 ```
 npm install
-npm run dev:server   # API on http://localhost:8787 (copy apps/server/.env.example to .env first)
-npm test
+cp apps/server/.env.example apps/server/.env   # simulation on, PGlite, serves the built app
+npm run build        # build the web app (apps/web/dist)
+npm run dev:server   # API + built app on http://localhost:8787
+npm run dev:web      # optional: Vite dev server on http://localhost:5173 (proxies /api)
+npm test             # unit, API and web sync integration tests
 npm run typecheck
 npm run lint
 ```
+
+Offline reload needs the service worker, so test it on the built app (port 8787), not the Vite dev server.
+
+## Judge demo (about 3 minutes)
+
+1. Open **Workspace** and add a couple of tasks and a note. They show `synced` within a few seconds.
+2. Open **Simulation Lab**, press **Simulate this tab**, then **Run** `degrading-network`.
+3. Watch **What WebPulse sees**: latency ramps, forecast risk climbs, and the mode moves to Critical
+   (offline-first) before the outage starts. The event list names each adaptation as it switches on.
+4. During the outage, go back to **Workspace**: add and edit items. They show `pending`; search runs locally.
+5. After recovery, everything returns to `synced`.
+6. For a real outage, stop the server (or use DevTools → Network → Offline) and reload: the app still opens
+   with your data.
 
 ## Disclosure
 
 - **Predictor:** a statistical heuristic (logistic of hand-weighted features). No machine-learning model and no external dataset are used.
 - **AI assistance:** an AI coding assistant was used during development. All code is understood and explainable by the participant.
-- **Third-party libraries (so far):** TypeScript, Zod, Express, PGlite, node-postgres (pg), helmet, cors, express-rate-limit, tsx, Vitest, supertest, ESLint, typescript-eslint, Prettier. The full list will be kept here as libraries are added.
+- **Third-party libraries (so far):** TypeScript, Zod, Express, PGlite, node-postgres (pg), helmet, cors, express-rate-limit, tsx, React, React Router, zustand, idb, Vite, Tailwind CSS, vite-plugin-pwa, Workbox, Vitest, supertest, fake-indexeddb, ESLint (+ react-hooks plugin), typescript-eslint, Prettier. The full list will be kept here as libraries are added.

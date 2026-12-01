@@ -1,0 +1,85 @@
+import { NetworkEngine, type AdaptationPolicy } from '@webpulse/core';
+import { logEvent, useApp } from '../stores/app';
+import { Transport } from './transport';
+
+/**
+ * Shared singletons with no timers of their own: the prediction engine, the transport and the
+ * values the transport needs (token, simulation session, current policy).
+ */
+export const engine = new NetworkEngine(Date.now());
+
+let token: string | null = null;
+let policy: AdaptationPolicy | null = null;
+
+const SIM_KEY = 'webpulse.simSession';
+
+function readSimSession(): string | null {
+  try {
+    return localStorage.getItem(SIM_KEY);
+  } catch {
+    return null; // storage blocked (private mode); simulation simply stays off
+  }
+}
+
+export function setToken(value: string | null): void {
+  token = value;
+}
+
+export function getToken(): string | null {
+  return token;
+}
+
+export function setPolicy(value: AdaptationPolicy): void {
+  policy = value;
+}
+
+export function getPolicy(): AdaptationPolicy | null {
+  return policy;
+}
+
+export function setSimSession(id: string | null): void {
+  try {
+    if (id) localStorage.setItem(SIM_KEY, id);
+    else localStorage.removeItem(SIM_KEY);
+  } catch {
+    // Not persisted when storage is blocked; the session still applies for this page load.
+  }
+  useApp.setState({ simSessionId: id });
+}
+
+useApp.setState({ simSessionId: readSimSession() });
+
+export const transport = new Transport({
+  getToken: () => token,
+  getSimSession: () => useApp.getState().simSessionId,
+  getPolicy: () => policy,
+  onSample(sample) {
+    engine.record(sample);
+    useApp.setState({ lastSample: sample });
+  },
+  onCompression(record) {
+    useApp.setState((s) => ({
+      sync: {
+        ...s.sync,
+        compression: {
+          raw: s.sync.compression.raw + record.rawBytes,
+          sent: s.sync.compression.sent + record.sentBytes,
+          requests: s.sync.compression.requests + 1,
+        },
+      },
+    }));
+    logEvent(
+      'adaptation',
+      `Compressed sync payload ${formatBytes(record.rawBytes)} → ${formatBytes(record.sentBytes)}`,
+    );
+  },
+  onDeferred(path, priority) {
+    logEvent('adaptation', `Deferred ${priority} request ${path.split('?')[0]}`);
+  },
+});
+
+export function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(2)} MB`;
+}

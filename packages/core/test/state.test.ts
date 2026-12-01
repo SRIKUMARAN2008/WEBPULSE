@@ -146,20 +146,35 @@ describe('state machine', () => {
     expect(r.modes).toEqual(['RECOVERING', 'OFFLINE']);
   });
 
-  it('a mixed recovery settles on the worst mode seen', () => {
+  it('leaves RECOVERING only for HEALTHY or STABLE, settling on the worse of the two', () => {
     const r = run(
       initialMachineState(0, 'RECOVERING'),
       Array<ObservedMode>(5).fill('HEALTHY').concat(['STABLE', 'HEALTHY', 'HEALTHY']),
     );
     expect(r.state.mode).toBe('HEALTHY');
-    const r2 = run(initialMachineState(0, 'RECOVERING'), [
-      'DEGRADED',
+    const mixed = run(initialMachineState(0, 'RECOVERING'), [
       'HEALTHY',
-      'HEALTHY',
+      'STABLE',
       'HEALTHY',
       'HEALTHY',
       'HEALTHY',
     ]);
-    expect(r2.state.mode).toBe('DEGRADED');
+    expect(mixed.state.mode).toBe('STABLE');
+  });
+
+  it('keeps RECOVERING while windows still show the outage (DEGRADED readings)', () => {
+    const r = run(initialMachineState(0, 'RECOVERING'), Array<ObservedMode>(10).fill('DEGRADED'));
+    expect(r.modes.every((m) => m === 'RECOVERING')).toBe(true);
+    // The helper's clock restarts at state.since, so allow for the 5 s cooldown.
+    const later = run(r.state, Array<ObservedMode>(6).fill('HEALTHY'));
+    expect(later.state.mode).toBe('HEALTHY');
+  });
+
+  it('stays RECOVERING through stale failures, but relapses on sustained failure', () => {
+    const recovering = initialMachineState(0, 'RECOVERING');
+    const brief = run(recovering, Array<ObservedMode>(8).fill('CRITICAL'));
+    expect(brief.modes.every((m) => m === 'RECOVERING')).toBe(true);
+    const sustained = run(recovering, Array<ObservedMode>(12).fill('CRITICAL'));
+    expect(sustained.state.mode).toBe('CRITICAL');
   });
 });

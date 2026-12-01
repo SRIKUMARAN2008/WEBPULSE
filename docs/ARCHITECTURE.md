@@ -69,3 +69,25 @@ Weights are hand-set and tuned against seeded scenarios with the evaluator. Ther
 | `tasks`, `notes` | id (uuid), workspace_id, fields…, version, updated_at, deleted_at  |
 | `processed_ops`  | op_id PK (idempotency key), workspace_id, result jsonb, created_at |
 | `change_log`     | seq bigserial, workspace_id, entity_type, entity_id, version, op   |
+
+## Web app (`apps/web/src`)
+
+| Module                            | Responsibility                                                                                                 |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `lib/transport.ts`                | Every API call: timing and outcome → monitor samples, priority gating from the policy, GET dedupe, gzip bodies |
+| `lib/runtime.ts`                  | Evaluates the engine every second, probes when idle (interval from the policy), applies policy side effects    |
+| `lib/db.ts`                       | IndexedDB: tasks, notes, op queue, meta (token, pull cursor, media index)                                      |
+| `lib/workspace.ts`                | Local-first writes: entity + op in one IndexedDB transaction                                                   |
+| `lib/sync.ts`                     | Sync rounds on the policy's interval/batch/compression, Web Locks single writer, pull by cursor                |
+| `lib/search.ts`                   | Search and stats on the server or locally, per the policy's computation location                               |
+| `lib/media.ts`, `lib/prefetch.ts` | Media variants by quality; cache warm-up when the forecast rises                                               |
+| `sw.ts`                           | Precached shell; media cached stale-while-revalidate or cache-first, as the page instructs                     |
+
+Measurement rules learned while testing:
+
+- Responses served from the service worker cache are tagged `X-WebPulse-Cache: hit` and **not** recorded as
+  network samples, otherwise cached images make a dead network look healthy.
+- RECOVERING exits only to HEALTHY or STABLE. DEGRADED readings during recovery (outage failures still in the
+  10 s window) restart validation instead of ending it, and only 12 consecutive CRITICAL readings relapse.
+- Prefetch requests are marked essential and start in parallel, because the decision to warm caches is made
+  before conditions get worse; a 30 s cooldown stops repeat downloads.

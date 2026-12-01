@@ -22,7 +22,7 @@ const BASE: Record<NetworkMode, BasePolicy> = {
     compressPayloads: false,
     cacheStrategy: 'stale-while-revalidate',
     computeLocation: 'server',
-    probeIntervalMs: 5_000,
+    probeIntervalMs: 2_000,
   },
   STABLE: {
     prefetch: false,
@@ -36,7 +36,7 @@ const BASE: Record<NetworkMode, BasePolicy> = {
     compressPayloads: false,
     cacheStrategy: 'stale-while-revalidate',
     computeLocation: 'server',
-    probeIntervalMs: 2_500,
+    probeIntervalMs: 1_000,
   },
   DEGRADED: {
     prefetch: true,
@@ -50,7 +50,7 @@ const BASE: Record<NetworkMode, BasePolicy> = {
     compressPayloads: true,
     cacheStrategy: 'cache-first',
     computeLocation: 'local',
-    probeIntervalMs: 2_000,
+    probeIntervalMs: 1_000,
   },
   CRITICAL: {
     prefetch: true,
@@ -64,7 +64,7 @@ const BASE: Record<NetworkMode, BasePolicy> = {
     compressPayloads: true,
     cacheStrategy: 'cache-first',
     computeLocation: 'local',
-    probeIntervalMs: 2_000,
+    probeIntervalMs: 1_500,
   },
   OFFLINE: {
     prefetch: false,

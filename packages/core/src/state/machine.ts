@@ -9,6 +9,12 @@ export interface MachineConfig {
   cooldownMs: number;
   /** Consecutive good evaluations RECOVERING needs before leaving. */
   recoveryEvaluations: number;
+  /**
+   * Consecutive CRITICAL evaluations that send RECOVERING back to CRITICAL. Longer than the
+   * 10 s short window, because failures from the outage stay in it after the network returns
+   * and must not undo a recovery on their own. Losing connectivity again is still immediate.
+   */
+  recoveryRelapseAfter: number;
 }
 
 export const DEFAULT_MACHINE_CONFIG: MachineConfig = {
@@ -16,6 +22,7 @@ export const DEFAULT_MACHINE_CONFIG: MachineConfig = {
   deescalateAfter: 3,
   cooldownMs: 5_000,
   recoveryEvaluations: 3,
+  recoveryRelapseAfter: 12,
 };
 
 export interface MachineState {
@@ -79,7 +86,7 @@ const resetStreak = (state: MachineState): MachineState => ({
 /**
  * Advances the mode with hysteresis: escalation needs `escalateAfter` consecutive worse
  * evaluations; de-escalation needs a cooldown plus `deescalateAfter` better ones. Leaving
- * OFFLINE or CRITICAL always goes through RECOVERING.
+ * OFFLINE or CRITICAL always goes through RECOVERING, which only exits to HEALTHY or STABLE.
  */
 export function step(
   state: MachineState,
@@ -101,10 +108,14 @@ export function step(
   if (state.mode === 'RECOVERING') {
     if (observed === 'CRITICAL') {
       const next = extendStreak(state, 'up', observed);
-      if (next.streakCount >= config.escalateAfter) {
+      if (next.streakCount >= config.recoveryRelapseAfter) {
         return enter(next, 'CRITICAL', now, 'network still failing during recovery');
       }
       return { state: next, transition: null };
+    }
+    if (observed === 'DEGRADED') {
+      // Usually failures from the outage still inside the window: keep draining and validating.
+      return { state: resetStreak(state), transition: null };
     }
     const next = extendStreak(state, 'down', observed);
     if (next.streakCount >= config.recoveryEvaluations && cooledDown) {
