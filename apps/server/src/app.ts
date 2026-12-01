@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { SIM_FAULT_HEADER } from '@webpulse/core';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -61,6 +62,8 @@ export function createApp({ config, db, sims = new SimSessionStore(db) }: AppDep
       ],
       exposedHeaders: [
         'X-WebPulse-Simulated',
+        // Cross-origin clients must read it to treat a signalled drop as a network error.
+        SIM_FAULT_HEADER,
         'X-WebPulse-Replayed',
         'X-WebPulse-Media-Bytes',
         'X-WebPulse-Media-Quality',

@@ -31,6 +31,15 @@ describe('simulation on a serverless host (SIM_DROP_MODE=signal)', () => {
         .expect(200);
       const res = await request(app).get('/api/probe').set('X-WebPulse-Sim', id).expect(502);
       expect(res.headers['x-webpulse-simulated-fault']).toBe('disconnect');
+      // Readable by cross-origin clients too.
+      const cross = await request(app)
+        .get('/api/probe')
+        .set('Origin', 'http://localhost:5173')
+        .set('X-WebPulse-Sim', id)
+        .expect(502);
+      expect(cross.headers['access-control-expose-headers']).toContain(
+        'X-WebPulse-Simulated-Fault',
+      );
       expect(isSimulatedDrop(new Headers(res.headers as Record<string, string>))).toBe(true);
 
       // A simulated timeout hangs, then signals the drop too.
