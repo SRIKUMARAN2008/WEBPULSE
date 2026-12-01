@@ -319,7 +319,7 @@ export default function Settings() {
           </div>
           <p className="mt-3 text-xs text-muted">
             Controlled by <code>SIMULATION_ENABLED</code> on the server. Simulated samples are
-            labelled SIMULATED everywhere they appear.
+            labelled Simulated everywhere they appear.
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm">
             <span>

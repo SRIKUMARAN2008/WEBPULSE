@@ -196,10 +196,9 @@ export function RiskGauge({ prediction }: { prediction: PredictionOk }) {
           textAnchor="middle"
           className="num"
           fontSize="8.5"
-          letterSpacing="1.8"
           fill={LABEL_FILL}
         >
-          RISK
+          Risk
         </text>
         {[0, 1].map((f) => {
           const [lx, ly] = pt(at(f), r + 4);
@@ -220,12 +219,12 @@ export function RiskGauge({ prediction }: { prediction: PredictionOk }) {
       </svg>
 
       <div className="min-w-0 flex-1 pb-1" style={{ minWidth: '8.5rem' }}>
-        <div className="num text-[10px] tracking-[0.14em]" style={{ color: LABEL_FILL }}>
-          NEXT {prediction.horizonS} S
+        <div className="num text-xs" style={{ color: LABEL_FILL }}>
+          Next {prediction.horizonS} s
         </div>
         <div
-          className="display mt-1 text-2xl font-semibold capitalize leading-tight"
-          style={{ color, textShadow: `0 0 18px ${color}66` }}
+          className="display mt-1 text-2xl font-medium capitalize leading-tight"
+          style={{ color }}
         >
           {prediction.category} risk
         </div>
@@ -241,7 +240,6 @@ export function RiskGauge({ prediction }: { prediction: PredictionOk }) {
             style={{
               width: `${conf * 100}%`,
               background: color,
-              boxShadow: `0 0 10px ${color}`,
             }}
           />
         </div>
@@ -510,8 +508,8 @@ export function NetworkTimeline({ points, windowMs = 120_000 }: TimelineProps) {
         <GlowGrid id={id} width={width} height={height} base={riskBase} color={ACCENT} />
 
         {/* Latency panel. */}
-        <text x={pad.l} y={12} fontSize="9.5" letterSpacing="1.4" className="num" fill={LABEL_FILL}>
-          LATENCY · ms
+        <text x={pad.l} y={12} fontSize="10" className="num" fill={LABEL_FILL}>
+          Latency · ms
         </text>
         {ticks.map((v) => (
           <text
@@ -552,11 +550,10 @@ export function NetworkTimeline({ points, windowMs = 120_000 }: TimelineProps) {
           y={bandY + 20}
           textAnchor="end"
           fontSize="9.5"
-          letterSpacing="1.4"
           className="num"
           fill={LABEL_FILL}
         >
-          FORECAST RISK
+          Forecast risk
         </text>
 
         <g clipPath={`url(#${id}-reveal)`}>

@@ -451,10 +451,6 @@ function NoteEditor({ note, status }: { note: LocalNote; status: SyncBadge }) {
   const dirty = body !== note.body || (title.trim() !== note.title && title.trim() !== '');
   return (
     <li className="group relative overflow-hidden rounded-xl border border-line bg-bg/40 p-3 transition-colors focus-within:border-accent/40 hover:border-line-strong">
-      <span
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent opacity-0 transition-opacity group-focus-within:opacity-100"
-        aria-hidden
-      />
       <div className="flex items-center gap-2">
         <NotebookPen className="h-3.5 w-3.5 shrink-0 text-faint" strokeWidth={1.75} aria-hidden />
         <input
@@ -686,9 +682,7 @@ function Search() {
                 key={r.entity.id}
                 className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5"
               >
-                <span className="font-mono text-[10.5px] uppercase tracking-wider text-faint">
-                  {r.entityType}
-                </span>
+                <span className="font-mono text-xs capitalize text-faint">{r.entityType}</span>
                 <span className="truncate">{r.entity.title}</span>
               </li>
             ))}

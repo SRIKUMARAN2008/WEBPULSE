@@ -398,12 +398,11 @@ function AllClear() {
   const items = useApp((s) => s.tasks.length + s.notes.length);
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <div className="relative flex items-center gap-4 overflow-hidden rounded-xl border border-mode-healthy/25 bg-mode-healthy/[0.05] px-4 py-4">
-        <div className="pointer-events-none absolute -left-10 -top-10 h-32 w-32 rounded-full bg-mode-healthy/20 blur-2xl" />
-        <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-mode-healthy/40 bg-mode-healthy/10 text-mode-healthy shadow-[0_0_24px_-4px] shadow-mode-healthy/50">
-          <ShieldCheck className="h-6 w-6" strokeWidth={1.6} aria-hidden />
+      <div className="flex items-center gap-4 rounded-xl border border-line bg-bg/40 px-4 py-4">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line bg-surface-2 text-mode-healthy">
+          <ShieldCheck className="h-5 w-5" strokeWidth={1.5} aria-hidden />
         </span>
-        <div className="relative min-w-0">
+        <div className="min-w-0">
           <p className="text-sm font-medium">No conflicts or rejected changes</p>
           <p className="mt-0.5 text-xs text-muted">
             Everything on this device agrees with the server.

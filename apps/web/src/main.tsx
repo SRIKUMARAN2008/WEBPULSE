@@ -27,7 +27,7 @@ function NotFound() {
     <div className="grid min-h-[50vh] place-items-center text-center">
       <div>
         <p className="eyebrow">404 · no signal</p>
-        <h1 className="display mt-2 text-4xl font-semibold">Page not found.</h1>
+        <h1 className="display mt-2 text-4xl font-medium">Page not found.</h1>
         <p className="mt-2 text-sm text-muted">This route doesn&apos;t exist.</p>
         <a href="/" className="btn mt-5">
           Back to overview

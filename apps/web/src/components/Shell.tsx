@@ -106,7 +106,7 @@ function Heartbeat({ mode }: { mode: NetworkMode | undefined }) {
       aria-hidden
       style={{ maskImage: fade, WebkitMaskImage: fade }}
     >
-      <div className="h-full" style={{ filter: 'drop-shadow(0 0 4px var(--mode))' }}>
+      <div className="h-full">
         <div
           className={`h-full ${BEAT_SECONDS[m] ? 'pulse-track' : ''}`}
           style={{
@@ -220,7 +220,7 @@ export function Brand() {
           />
         </svg>
       </span>
-      <span className="display text-[19px] font-semibold">WebPulse</span>
+      <span className="display text-[19px] font-medium">WebPulse</span>
     </div>
   );
 }
@@ -438,17 +438,8 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative flex min-h-dvh">
-      {/* Ambient light tinted by the network mode, over a faint dot grid. */}
+      {/* A faint dot grid, like graph paper under an instrument. The mode colour stays in the data. */}
       <div className="pointer-events-none fixed inset-0 -z-10 bg-dots" aria-hidden />
-      <div
-        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[520px]"
-        aria-hidden
-        style={{
-          background:
-            'radial-gradient(60% 70% at 55% -10%, color-mix(in oklab, var(--mode) 14%, transparent), transparent 70%)',
-          transition: 'background 0.8s',
-        }}
-      />
 
       <a
         href="#main"

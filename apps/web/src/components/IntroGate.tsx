@@ -46,7 +46,7 @@ export function BootContent({ line }: { line: number }) {
         <img src="/icon.svg" alt="" className="absolute h-8 w-8" />
       </div>
       <div>
-        <p className="display text-xl font-semibold">WebPulse</p>
+        <p className="display text-xl font-medium">WebPulse</p>
         <p className="mt-1 font-mono text-xs text-faint" aria-live="polite">
           {BOOT_LINES[line]}
         </p>

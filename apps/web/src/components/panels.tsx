@@ -154,9 +154,7 @@ export function EventList({ limit = 12, kinds }: { limit?: number; kinds?: Event
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline gap-2">
-              <span
-                className={`font-mono text-[10.5px] uppercase tracking-[0.12em] ${KIND_STYLE[e.kind].text}`}
-              >
+              <span className={`font-mono text-xs capitalize ${KIND_STYLE[e.kind].text}`}>
                 {e.kind}
               </span>
               <time className="num ml-auto shrink-0 text-[11px] text-faint">{fmtTime(e.t)}</time>
