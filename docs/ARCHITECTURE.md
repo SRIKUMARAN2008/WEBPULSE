@@ -91,3 +91,11 @@ Measurement rules learned while testing:
   10 s window) restart validation instead of ending it, and only 12 consecutive CRITICAL readings relapse.
 - Prefetch requests are marked essential and start in parallel, because the decision to warm caches is made
   before conditions get worse; a 30 s cooldown stops repeat downloads.
+
+## Benchmark (`packages/core/src/benchmark`)
+
+`runBenchmark` drives a reactive baseline client and a WebPulse client (the same `NetworkEngine`,
+`SyncEngine` and policy as the app) against the real server at the same time. Each client has its own
+workspace and simulation session. It is used by `npm run bench` (Node, in-process server) and by the
+in-app Benchmark page (browser, same origin). Afterwards it reads the final server state and diffs it
+against the intended state. See [benchmark/methodology.md](benchmark/methodology.md).

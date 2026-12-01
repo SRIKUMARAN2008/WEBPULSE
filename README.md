@@ -10,12 +10,12 @@ WebPulse measures real network conditions, forecasts short-term degradation, ada
 
 ## Layout
 
-| Path            | What                                                                                                        |
-| --------------- | ----------------------------------------------------------------------------------------------------------- |
-| `packages/core` | Shared, I/O-free logic: monitoring features, heuristic predictor, state machine, adaptation policy, backoff |
-| `apps/server`   | Express API: workspaces, tasks/notes, sync push/pull, search, media, simulation                             |
-| `apps/web`      | React SPA: Overview, Workspace (offline-first), Simulation Lab; service worker; IndexedDB                   |
-| `docs/`         | Requirements, architecture, analysis, plan                                                                  |
+| Path            | What                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core` | Shared, I/O-free logic: monitoring features, heuristic predictor, state machine, adaptation policy, backoff                     |
+| `apps/server`   | Express API: workspaces, tasks/notes, sync push/pull, search, media, simulation                                                 |
+| `apps/web`      | React SPA: Overview, Analytics, Workspace (offline-first), Sim Lab, Sync Center, Benchmark, Settings; service worker; IndexedDB |
+| `docs/`         | Requirements, architecture, analysis, plan                                                                                      |
 
 ## Develop
 
@@ -27,12 +27,36 @@ cp apps/server/.env.example apps/server/.env   # simulation on, PGlite, serves t
 npm run build        # build the web app (apps/web/dist)
 npm run dev:server   # API + built app on http://localhost:8787
 npm run dev:web      # optional: Vite dev server on http://localhost:5173 (proxies /api)
-npm test             # unit, API and web sync integration tests
+npm test             # unit, API, benchmark and web sync integration tests
+npm run bench        # baseline vs WebPulse, 3 seeds (about 2 min); writes docs/benchmark/
 npm run typecheck
 npm run lint
 ```
 
 Offline reload needs the service worker, so test it on the built app (port 8787), not the Vite dev server.
+
+## Measured results
+
+`npm run bench` runs a conventional reactive client and WebPulse side by side, with the same seeded
+scenario and the same scripted workload of one task write every 500 ms. Faults are injected by the
+server for real. Full tables: [degrading-network](docs/benchmark/results-degrading-network.md),
+[flaky-commute](docs/benchmark/results-flaky-commute.md). Method: [methodology](docs/benchmark/methodology.md).
+
+| 3 seeds per scenario (1 Dec 2026)                          | Reactive baseline | WebPulse                  |
+| ---------------------------------------------------------- | ----------------- | ------------------------- |
+| Writes lost, degrading-network (of 420)                    | 144               | **0**                     |
+| Writes lost, flaky-commute (of 264)                        | 110               | **0**                     |
+| Duplicated writes                                          | 0                 | **0**                     |
+| Final-state mismatches vs user intent (both scenarios)     | 124               | **0**                     |
+| Time users waited on the network, degrading-network        | 218.4 s           | **0 s**                   |
+| Backlog drain after reconnect (mean)                       | no queue          | 7.5 s / 4.3 s             |
+| Offline-first engaged before the outage, degrading-network | n/a               | 3 of 3 runs, 14.8 s ahead |
+
+Forecast quality is scored separately, from the same runs' samples replayed in time order. On
+degrading-network: precision 100% (15/15 warnings), recall 33% per prediction (15/45), 0 false
+alarms in 29 quiet predictions, 3 of 3 events warned with a mean lead of 5.0 s. On flaky-commute,
+3 of 7 events had no warning: those were outages that started without any warning signs. These
+are simulated scenarios; the numbers show the mechanism works, not real-world accuracy.
 
 ## Judge demo (about 3 minutes)
 
@@ -41,12 +65,14 @@ Offline reload needs the service worker, so test it on the built app (port 8787)
 3. Watch **What WebPulse sees**: latency ramps, forecast risk climbs, and the mode moves to Critical
    (offline-first) before the outage starts. The event list names each adaptation as it switches on.
 4. During the outage, go back to **Workspace**: add and edit items. They show `pending`; search runs locally.
-5. After recovery, everything returns to `synced`.
-6. For a real outage, stop the server (or use DevTools → Network → Offline) and reload: the app still opens
+5. After recovery, everything returns to `synced`. **Sync Center** shows every op acknowledged.
+   Its "Demo: create a conflict" card shows keep-mine / keep-server / merge.
+6. **Benchmark** runs the baseline-vs-WebPulse comparison in the browser (about 85 s).
+7. For a real outage, stop the server (or use DevTools → Network → Offline) and reload: the app still opens
    with your data.
 
 ## Disclosure
 
-- **Predictor:** a statistical heuristic (logistic of hand-weighted features). No machine-learning model and no external dataset are used.
+- **Predictor:** a statistical heuristic (logistic of hand-weighted features). No machine-learning model and no external dataset are used. Weights and thresholds are hand-set, not fitted to the benchmark scenarios.
 - **AI assistance:** an AI coding assistant was used during development. All code is understood and explainable by the participant.
-- **Third-party libraries (so far):** TypeScript, Zod, Express, PGlite, node-postgres (pg), helmet, cors, express-rate-limit, tsx, React, React Router, zustand, idb, Vite, Tailwind CSS, vite-plugin-pwa, Workbox, Vitest, supertest, fake-indexeddb, ESLint (+ react-hooks plugin), typescript-eslint, Prettier. The full list will be kept here as libraries are added.
+- **Third-party libraries (so far):** TypeScript, Zod, Express, PGlite, node-postgres (pg), helmet, cors, express-rate-limit, tsx, React, React Router, zustand, idb, Vite, Tailwind CSS, vite-plugin-pwa, Workbox, Vitest, supertest, fake-indexeddb, ESLint (+ react-hooks plugin), typescript-eslint, Prettier. Charts are hand-written SVG (no charting library). The full list will be kept here as libraries are added.

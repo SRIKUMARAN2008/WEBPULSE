@@ -1,7 +1,8 @@
-import type { AdaptationPolicy, Evaluation } from '@webpulse/core';
+import { policyFor, type AdaptationPolicy, type Evaluation } from '@webpulse/core';
 import { logEvent, pushHistory, useApp } from '../stores/app';
 import { engine, getPolicy, setPolicy, transport } from './context';
 import { reloadEntities } from './entities';
+import { useSettings } from './settings';
 import { warmCaches } from './prefetch';
 import { getSimView } from './sim';
 import { setCacheStrategy } from './sw-client';
@@ -41,6 +42,14 @@ function onPolicyChange(prev: AdaptationPolicy | null, next: AdaptationPolicy): 
 
 function evaluate(): Evaluation {
   const ev = engine.evaluate(Date.now(), !navigator.onLine);
+  if (!useSettings.getState().adaptationEnabled) {
+    // Comparison mode: keep measuring and predicting, but behave like a reactive app.
+    ev.policy = {
+      ...policyFor('HEALTHY', null),
+      mode: ev.mode,
+      notes: ['Adaptation disabled in Settings'],
+    };
+  }
   const prev = getPolicy();
   setPolicy(ev.policy);
   const last = useApp.getState().lastSample;
@@ -48,9 +57,12 @@ function evaluate(): Evaluation {
   pushHistory({
     t: ev.t,
     latencyMs: ev.features.ewmaLatencyMs,
+    p50LatencyMs: ev.features.p50LatencyMs,
     risk: ev.prediction.status === 'OK' ? ev.prediction.risk : null,
+    confidence: ev.prediction.status === 'OK' ? ev.prediction.confidence : null,
     mode: ev.mode,
     failureRate: ev.features.failureRateShort,
+    timeoutRate: ev.features.timeoutRateShort,
     simulated: last?.simulated ?? false,
   });
   if (ev.transition) {

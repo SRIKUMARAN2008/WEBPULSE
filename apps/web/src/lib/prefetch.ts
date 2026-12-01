@@ -8,6 +8,9 @@ import { syncTick } from './sync';
 const ROUTE_CHUNKS: (() => Promise<unknown>)[] = [
   () => import('../pages/Workspace'),
   () => import('../pages/SimLab'),
+  () => import('../pages/SyncCenter'),
+  () => import('../pages/Analytics'),
+  () => import('../pages/Settings'),
 ];
 
 let running = false;

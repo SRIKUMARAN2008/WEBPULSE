@@ -228,17 +228,48 @@ export async function resolveConflict(
   resolution: ConflictResolution,
 ): Promise<void> {
   const outcome = await engine.resolve(type, entityId, resolution);
-  if (outcome.serverEntity) await adoptServerEntity(type, outcome.serverEntity);
-  if (outcome.op) {
-    const store = STORE_FOR[type];
+  const store = STORE_FOR[type];
+  if (resolution.kind === 'keep-server') {
+    if (outcome.serverEntity) await adoptServerEntity(type, outcome.serverEntity);
+    // The server never had it (e.g. a rejected create): drop the local copy too.
+    else await db.delete(store, entityId);
+  } else if (outcome.op) {
     const local = (await db.get(store, entityId)) as LocalEntity | undefined;
-    if (local) {
-      const nextVersion = outcome.op.type === 'create' ? 1 : outcome.op.baseVersion + 1;
-      await db.put(store, { ...local, version: nextVersion } as never);
+    const base = outcome.serverEntity ?? local;
+    if (base) {
+      const version = outcome.op.type === 'create' ? 1 : outcome.op.baseVersion + 1;
+      const fields = resolution.kind === 'merge' ? resolution.payload : {};
+      await db.put(store, {
+        ...base,
+        ...(local ?? {}),
+        ...fields,
+        version,
+        deletedAt: outcome.op.type === 'delete' ? new Date().toISOString() : null,
+      } as never);
     }
   }
   logEvent('sync', `Conflict on ${type} resolved: ${resolution.kind}`);
   await reloadEntities();
   await refreshOps();
   nextDueAt = 0;
+}
+
+/**
+ * Demo helper for the Sync Center: changes an item directly on the server, the way another device
+ * would, so a conflict can be shown on one machine. It bypasses this tab's queue and simulation.
+ */
+export async function editOnAnotherDevice(
+  type: EntityType,
+  entityId: string,
+  patch: Record<string, unknown>,
+): Promise<void> {
+  await transport.json(`/api/${type === 'task' ? 'tasks' : 'notes'}/${entityId}`, {
+    method: 'PATCH',
+    body: patch,
+    priority: 'critical',
+    essential: true,
+    simulate: false,
+    record: false,
+  });
+  logEvent('info', `Another device changed this ${type} on the server`);
 }

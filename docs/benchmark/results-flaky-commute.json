@@ -1,0 +1,325 @@
+{
+  "generatedAt": "2026-12-01T05:19:14.720Z",
+  "summary": {
+    "runs": 3,
+    "seeds": [1, 2, 3],
+    "scenario": "flaky-commute",
+    "baseline": {
+      "intendedWrites": 264,
+      "acked": 154,
+      "lost": 110,
+      "duplicates": 0,
+      "integrityMismatches": 49,
+      "blockedMs": 55413,
+      "maxBlockedMs": 1126,
+      "meanDrainMs": null,
+      "requests": 264,
+      "bytesSent": 13801
+    },
+    "webpulse": {
+      "intendedWrites": 264,
+      "acked": 264,
+      "lost": 0,
+      "duplicates": 0,
+      "integrityMismatches": 0,
+      "blockedMs": 0,
+      "maxBlockedMs": 0,
+      "meanDrainMs": 4274,
+      "requests": 186,
+      "bytesSent": 45413
+    },
+    "prediction": {
+      "labelled": 45,
+      "truePositives": 15,
+      "falsePositives": 0,
+      "falseNegatives": 30,
+      "trueNegatives": 0,
+      "precision": 1,
+      "recall": 0.3333333333333333,
+      "f1": 0.5,
+      "falseAlarmRate": null,
+      "events": 7,
+      "missedEvents": 3,
+      "meanLeadTimeS": 5.25
+    },
+    "meanOfflineFirstLeadS": null,
+    "offlineFirstBeforeOutage": 0
+  },
+  "results": [
+    {
+      "scenario": "flaky-commute",
+      "seed": 1,
+      "startedAt": "2026-12-01T05:18:30.223Z",
+      "durationMs": 44000,
+      "writeIntervalMs": 500,
+      "baseline": {
+        "client": "baseline",
+        "intendedWrites": 88,
+        "acked": 49,
+        "lost": 39,
+        "blockedMs": 18972,
+        "maxBlockedMs": 1126,
+        "drainMs": null,
+        "requests": 88,
+        "bytesSent": 4071,
+        "integrity": {
+          "matching": 20,
+          "missing": 8,
+          "wrongFields": 6,
+          "extra": 0
+        },
+        "duplicates": 0
+      },
+      "webpulse": {
+        "client": "webpulse",
+        "intendedWrites": 88,
+        "acked": 88,
+        "lost": 0,
+        "blockedMs": 0,
+        "maxBlockedMs": 0,
+        "drainMs": 5295,
+        "requests": 60,
+        "bytesSent": 14663,
+        "integrity": {
+          "matching": 34,
+          "missing": 0,
+          "wrongFields": 0,
+          "extra": 0
+        },
+        "duplicates": 0
+      },
+      "prediction": {
+        "labelled": 16,
+        "insufficient": 2,
+        "duringEvent": 19,
+        "censored": 7,
+        "truePositives": 6,
+        "falsePositives": 0,
+        "falseNegatives": 10,
+        "trueNegatives": 0,
+        "precision": 1,
+        "recall": 0.375,
+        "f1": 0.5454545454545454,
+        "falseAlarmRate": null,
+        "events": 2,
+        "missedEvents": 1,
+        "meanLeadTimeMs": 6000
+      },
+      "samples": 60,
+      "offlineFirstLeadS": null,
+      "firstAdaptationLeadS": null,
+      "modeTimeline": [
+        {
+          "t": 1004,
+          "mode": "HEALTHY"
+        },
+        {
+          "t": 11076,
+          "mode": "STABLE"
+        },
+        {
+          "t": 12081,
+          "mode": "OFFLINE"
+        },
+        {
+          "t": 19119,
+          "mode": "RECOVERING"
+        },
+        {
+          "t": 28210,
+          "mode": "OFFLINE"
+        },
+        {
+          "t": 36273,
+          "mode": "RECOVERING"
+        },
+        {
+          "t": 42308,
+          "mode": "STABLE"
+        }
+      ]
+    },
+    {
+      "scenario": "flaky-commute",
+      "seed": 2,
+      "startedAt": "2026-12-01T05:18:30.296Z",
+      "durationMs": 44000,
+      "writeIntervalMs": 500,
+      "baseline": {
+        "client": "baseline",
+        "intendedWrites": 88,
+        "acked": 54,
+        "lost": 34,
+        "blockedMs": 19137,
+        "maxBlockedMs": 1096,
+        "drainMs": null,
+        "requests": 88,
+        "bytesSent": 4553,
+        "integrity": {
+          "matching": 21,
+          "missing": 9,
+          "wrongFields": 8,
+          "extra": 0
+        },
+        "duplicates": 0
+      },
+      "webpulse": {
+        "client": "webpulse",
+        "intendedWrites": 88,
+        "acked": 88,
+        "lost": 0,
+        "blockedMs": 0,
+        "maxBlockedMs": 0,
+        "drainMs": 4074,
+        "requests": 64,
+        "bytesSent": 15274,
+        "integrity": {
+          "matching": 38,
+          "missing": 0,
+          "wrongFields": 0,
+          "extra": 0
+        },
+        "duplicates": 0
+      },
+      "prediction": {
+        "labelled": 16,
+        "insufficient": 2,
+        "duringEvent": 19,
+        "censored": 7,
+        "truePositives": 6,
+        "falsePositives": 0,
+        "falseNegatives": 10,
+        "trueNegatives": 0,
+        "precision": 1,
+        "recall": 0.375,
+        "f1": 0.5454545454545454,
+        "falseAlarmRate": null,
+        "events": 2,
+        "missedEvents": 1,
+        "meanLeadTimeMs": 6000
+      },
+      "samples": 64,
+      "offlineFirstLeadS": null,
+      "firstAdaptationLeadS": null,
+      "modeTimeline": [
+        {
+          "t": 1002,
+          "mode": "HEALTHY"
+        },
+        {
+          "t": 11066,
+          "mode": "STABLE"
+        },
+        {
+          "t": 12071,
+          "mode": "OFFLINE"
+        },
+        {
+          "t": 18097,
+          "mode": "RECOVERING"
+        },
+        {
+          "t": 28200,
+          "mode": "OFFLINE"
+        },
+        {
+          "t": 36263,
+          "mode": "RECOVERING"
+        },
+        {
+          "t": 42298,
+          "mode": "STABLE"
+        }
+      ]
+    },
+    {
+      "scenario": "flaky-commute",
+      "seed": 3,
+      "startedAt": "2026-12-01T05:18:30.298Z",
+      "durationMs": 44000,
+      "writeIntervalMs": 500,
+      "baseline": {
+        "client": "baseline",
+        "intendedWrites": 88,
+        "acked": 51,
+        "lost": 37,
+        "blockedMs": 17304,
+        "maxBlockedMs": 1109,
+        "drainMs": null,
+        "requests": 88,
+        "bytesSent": 5177,
+        "integrity": {
+          "matching": 29,
+          "missing": 12,
+          "wrongFields": 6,
+          "extra": 0
+        },
+        "duplicates": 0
+      },
+      "webpulse": {
+        "client": "webpulse",
+        "intendedWrites": 88,
+        "acked": 88,
+        "lost": 0,
+        "blockedMs": 0,
+        "maxBlockedMs": 0,
+        "drainMs": 3453,
+        "requests": 62,
+        "bytesSent": 15476,
+        "integrity": {
+          "matching": 47,
+          "missing": 0,
+          "wrongFields": 0,
+          "extra": 0
+        },
+        "duplicates": 0
+      },
+      "prediction": {
+        "labelled": 13,
+        "insufficient": 2,
+        "duringEvent": 22,
+        "censored": 7,
+        "truePositives": 3,
+        "falsePositives": 0,
+        "falseNegatives": 10,
+        "trueNegatives": 0,
+        "precision": 1,
+        "recall": 0.23076923076923078,
+        "f1": 0.375,
+        "falseAlarmRate": null,
+        "events": 3,
+        "missedEvents": 1,
+        "meanLeadTimeMs": 4500
+      },
+      "samples": 62,
+      "offlineFirstLeadS": null,
+      "firstAdaptationLeadS": null,
+      "modeTimeline": [
+        {
+          "t": 1016,
+          "mode": "HEALTHY"
+        },
+        {
+          "t": 12108,
+          "mode": "OFFLINE"
+        },
+        {
+          "t": 17156,
+          "mode": "RECOVERING"
+        },
+        {
+          "t": 28221,
+          "mode": "OFFLINE"
+        },
+        {
+          "t": 36260,
+          "mode": "RECOVERING"
+        },
+        {
+          "t": 42295,
+          "mode": "STABLE"
+        }
+      ]
+    }
+  ]
+}

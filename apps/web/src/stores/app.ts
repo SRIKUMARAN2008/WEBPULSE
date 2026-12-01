@@ -12,10 +12,14 @@ import type { LocalNote, LocalTask } from '../lib/db';
 
 export interface HistoryPoint {
   t: number;
+  /** EWMA latency (ms). */
   latencyMs: number | null;
+  p50LatencyMs: number | null;
   risk: number | null;
+  confidence: number | null;
   mode: NetworkMode;
   failureRate: number;
+  timeoutRate: number;
   simulated: boolean;
 }
 

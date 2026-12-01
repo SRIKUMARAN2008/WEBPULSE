@@ -1,0 +1,337 @@
+{
+  "generatedAt": "2026-12-01T05:19:40.866Z",
+  "summary": {
+    "runs": 3,
+    "seeds": [1, 2, 3],
+    "scenario": "degrading-network",
+    "baseline": {
+      "intendedWrites": 420,
+      "acked": 276,
+      "lost": 144,
+      "duplicates": 0,
+      "integrityMismatches": 75,
+      "blockedMs": 218376,
+      "maxBlockedMs": 8008,
+      "meanDrainMs": null,
+      "requests": 420,
+      "bytesSent": 21468
+    },
+    "webpulse": {
+      "intendedWrites": 420,
+      "acked": 420,
+      "lost": 0,
+      "duplicates": 0,
+      "integrityMismatches": 0,
+      "blockedMs": 0,
+      "maxBlockedMs": 0,
+      "meanDrainMs": 7527.666666666667,
+      "requests": 259,
+      "bytesSent": 68562
+    },
+    "prediction": {
+      "labelled": 74,
+      "truePositives": 15,
+      "falsePositives": 0,
+      "falseNegatives": 30,
+      "trueNegatives": 29,
+      "precision": 1,
+      "recall": 0.3333333333333333,
+      "f1": 0.5,
+      "falseAlarmRate": 0,
+      "events": 3,
+      "missedEvents": 0,
+      "meanLeadTimeS": 5
+    },
+    "meanOfflineFirstLeadS": 14.800000000000002,
+    "offlineFirstBeforeOutage": 3
+  },
+  "results": [
+    {
+      "scenario": "degrading-network",
+      "seed": 1,
+      "startedAt": "2026-12-01T05:18:30.223Z",
+      "durationMs": 70000,
+      "writeIntervalMs": 500,
+      "baseline": {
+        "client": "baseline",
+        "intendedWrites": 140,
+        "acked": 89,
+        "lost": 51,
+        "blockedMs": 66339,
+        "maxBlockedMs": 8001,
+        "drainMs": null,
+        "requests": 140,
+        "bytesSent": 6524,
+        "integrity": {
+          "matching": 32,
+          "missing": 12,
+          "wrongFields": 10,
+          "extra": 0
+        },
+        "duplicates": 0
+      },
+      "webpulse": {
+        "client": "webpulse",
+        "intendedWrites": 140,
+        "acked": 140,
+        "lost": 0,
+        "blockedMs": 0,
+        "maxBlockedMs": 0,
+        "drainMs": 7703,
+        "requests": 85,
+        "bytesSent": 23036,
+        "integrity": {
+          "matching": 54,
+          "missing": 0,
+          "wrongFields": 0,
+          "extra": 0
+        },
+        "duplicates": 0
+      },
+      "prediction": {
+        "labelled": 24,
+        "insufficient": 2,
+        "duringEvent": 31,
+        "censored": 13,
+        "truePositives": 5,
+        "falsePositives": 0,
+        "falseNegatives": 10,
+        "trueNegatives": 9,
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "f1": 0.5,
+        "falseAlarmRate": 0,
+        "events": 1,
+        "missedEvents": 0,
+        "meanLeadTimeMs": 5000
+      },
+      "samples": 85,
+      "offlineFirstLeadS": 14.8,
+      "firstAdaptationLeadS": 18.9,
+      "modeTimeline": [
+        {
+          "t": 1010,
+          "mode": "HEALTHY"
+        },
+        {
+          "t": 21145,
+          "mode": "DEGRADED"
+        },
+        {
+          "t": 25174,
+          "mode": "CRITICAL"
+        },
+        {
+          "t": 42305,
+          "mode": "OFFLINE"
+        },
+        {
+          "t": 56395,
+          "mode": "RECOVERING"
+        },
+        {
+          "t": 62446,
+          "mode": "STABLE"
+        },
+        {
+          "t": 67479,
+          "mode": "HEALTHY"
+        }
+      ]
+    },
+    {
+      "scenario": "degrading-network",
+      "seed": 2,
+      "startedAt": "2026-12-01T05:18:30.296Z",
+      "durationMs": 70000,
+      "writeIntervalMs": 500,
+      "baseline": {
+        "client": "baseline",
+        "intendedWrites": 140,
+        "acked": 92,
+        "lost": 48,
+        "blockedMs": 80268,
+        "maxBlockedMs": 8007,
+        "drainMs": null,
+        "requests": 140,
+        "bytesSent": 7242,
+        "integrity": {
+          "matching": 37,
+          "missing": 15,
+          "wrongFields": 9,
+          "extra": 0
+        },
+        "duplicates": 0
+      },
+      "webpulse": {
+        "client": "webpulse",
+        "intendedWrites": 140,
+        "acked": 140,
+        "lost": 0,
+        "blockedMs": 0,
+        "maxBlockedMs": 0,
+        "drainMs": 8226,
+        "requests": 86,
+        "bytesSent": 23516,
+        "integrity": {
+          "matching": 61,
+          "missing": 0,
+          "wrongFields": 0,
+          "extra": 0
+        },
+        "duplicates": 0
+      },
+      "prediction": {
+        "labelled": 25,
+        "insufficient": 2,
+        "duringEvent": 31,
+        "censored": 12,
+        "truePositives": 5,
+        "falsePositives": 0,
+        "falseNegatives": 10,
+        "trueNegatives": 10,
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "f1": 0.5,
+        "falseAlarmRate": 0,
+        "events": 1,
+        "missedEvents": 0,
+        "meanLeadTimeMs": 5000
+      },
+      "samples": 86,
+      "offlineFirstLeadS": 14.8,
+      "firstAdaptationLeadS": 16.9,
+      "modeTimeline": [
+        {
+          "t": 1017,
+          "mode": "HEALTHY"
+        },
+        {
+          "t": 21135,
+          "mode": "STABLE"
+        },
+        {
+          "t": 23145,
+          "mode": "DEGRADED"
+        },
+        {
+          "t": 25164,
+          "mode": "CRITICAL"
+        },
+        {
+          "t": 44301,
+          "mode": "OFFLINE"
+        },
+        {
+          "t": 57393,
+          "mode": "RECOVERING"
+        },
+        {
+          "t": 63437,
+          "mode": "STABLE"
+        },
+        {
+          "t": 68480,
+          "mode": "HEALTHY"
+        }
+      ]
+    },
+    {
+      "scenario": "degrading-network",
+      "seed": 3,
+      "startedAt": "2026-12-01T05:18:30.298Z",
+      "durationMs": 70000,
+      "writeIntervalMs": 500,
+      "baseline": {
+        "client": "baseline",
+        "intendedWrites": 140,
+        "acked": 95,
+        "lost": 45,
+        "blockedMs": 71769,
+        "maxBlockedMs": 8008,
+        "drainMs": null,
+        "requests": 140,
+        "bytesSent": 7702,
+        "integrity": {
+          "matching": 37,
+          "missing": 20,
+          "wrongFields": 9,
+          "extra": 0
+        },
+        "duplicates": 0
+      },
+      "webpulse": {
+        "client": "webpulse",
+        "intendedWrites": 140,
+        "acked": 140,
+        "lost": 0,
+        "blockedMs": 0,
+        "maxBlockedMs": 0,
+        "drainMs": 6654,
+        "requests": 88,
+        "bytesSent": 22010,
+        "integrity": {
+          "matching": 66,
+          "missing": 0,
+          "wrongFields": 0,
+          "extra": 0
+        },
+        "duplicates": 0
+      },
+      "prediction": {
+        "labelled": 25,
+        "insufficient": 2,
+        "duringEvent": 30,
+        "censored": 13,
+        "truePositives": 5,
+        "falsePositives": 0,
+        "falseNegatives": 10,
+        "trueNegatives": 10,
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "f1": 0.5,
+        "falseAlarmRate": 0,
+        "events": 1,
+        "missedEvents": 0,
+        "meanLeadTimeMs": 5000
+      },
+      "samples": 88,
+      "offlineFirstLeadS": 14.8,
+      "firstAdaptationLeadS": 16.9,
+      "modeTimeline": [
+        {
+          "t": 1015,
+          "mode": "HEALTHY"
+        },
+        {
+          "t": 21133,
+          "mode": "STABLE"
+        },
+        {
+          "t": 23143,
+          "mode": "DEGRADED"
+        },
+        {
+          "t": 25162,
+          "mode": "CRITICAL"
+        },
+        {
+          "t": 42293,
+          "mode": "OFFLINE"
+        },
+        {
+          "t": 56383,
+          "mode": "RECOVERING"
+        },
+        {
+          "t": 62434,
+          "mode": "STABLE"
+        },
+        {
+          "t": 67467,
+          "mode": "HEALTHY"
+        }
+      ]
+    }
+  ]
+}

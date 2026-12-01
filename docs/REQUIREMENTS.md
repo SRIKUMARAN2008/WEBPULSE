@@ -11,20 +11,20 @@ Web apps react to network conditions: when the network slows, the app slows. Bui
 
 ## Official requirements
 
-| #   | Requirement                                        | How WebPulse satisfies it                                                                                                            | Status                    |
-| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
-| O1  | Network monitoring                                 | Every API request plus adaptive probes record latency, outcome and timeouts into a bounded history (`RingBuffer`, `computeFeatures`) | core done                 |
-| O2  | Short-horizon connectivity prediction              | `HeuristicPredictor`: 15 s horizon, risk, category, confidence, contributors, time-to-threshold, or `INSUFFICIENT_EVIDENCE`          | core done                 |
-| O3  | Adapt resource loading                             | Prefetch / cache warm-up when risk rises; secondary panels pause in CRITICAL                                                         | policy done, web Day 3    |
-| O4  | Adapt API calls                                    | Priority transport: background calls deferred, writes queued                                                                         | policy done, web Day 3    |
-| O5  | Adapt sync frequency                               | Interval and batch size per mode, backoff on failure                                                                                 | policy + backoff done     |
-| O6  | Adapt media quality                                | `/api/media/:id?q=high\|med\|low`, chosen per mode                                                                                   | policy done, server Day 2 |
-| O7  | Adapt data compression                             | gzip (`CompressionStream`) of sync bodies when degraded                                                                              | policy done, Day 2–3      |
-| O8  | Adapt caching                                      | Service worker: stale-while-revalidate ↔ cache-first                                                                                 | policy done, Day 3        |
-| O9  | Adapt computation location                         | Search/stats on server when healthy, IndexedDB when degraded                                                                         | policy done, Day 2–3      |
-| O10 | Offline capability                                 | Installable shell + IndexedDB-first workspace                                                                                        | Day 3                     |
-| O11 | Adaptive synchronisation                           | Persistent op queue, backoff, idempotency keys, conflict detection                                                                   | Day 2                     |
-| O12 | Measurable improvement under simulated degradation | Seeded scenario: reactive baseline vs WebPulse                                                                                       | Day 4                     |
+| #   | Requirement                                        | How WebPulse satisfies it                                                                                                            | Status |
+| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| O1  | Network monitoring                                 | Every API request plus adaptive probes record latency, outcome and timeouts into a bounded history (`RingBuffer`, `computeFeatures`) | done   |
+| O2  | Short-horizon connectivity prediction              | `HeuristicPredictor`: 15 s horizon, risk, category, confidence, contributors, time-to-threshold, or `INSUFFICIENT_EVIDENCE`          | done   |
+| O3  | Adapt resource loading                             | Prefetch / cache warm-up when risk rises; secondary panels pause in CRITICAL                                                         | done   |
+| O4  | Adapt API calls                                    | Priority transport: background calls deferred, writes queued                                                                         | done   |
+| O5  | Adapt sync frequency                               | Interval and batch size per mode, backoff on failure                                                                                 | done   |
+| O6  | Adapt media quality                                | `/api/media/:id?q=high\|med\|low`, chosen per mode                                                                                   | done   |
+| O7  | Adapt data compression                             | gzip (`CompressionStream`) of sync bodies when degraded                                                                              | done   |
+| O8  | Adapt caching                                      | Service worker: stale-while-revalidate ↔ cache-first                                                                                 | done   |
+| O9  | Adapt computation location                         | Search/stats on server when healthy, IndexedDB when degraded                                                                         | done   |
+| O10 | Offline capability                                 | Installable shell + IndexedDB-first workspace                                                                                        | done   |
+| O11 | Adaptive synchronisation                           | Persistent op queue, backoff, idempotency keys, conflict detection                                                                   | done   |
+| O12 | Measurable improvement under simulated degradation | Seeded scenario: reactive baseline vs WebPulse                                                                                       | done   |
 
 The official example: _predict degradation within ~15 s, then download required resources → queue non-critical requests → compress future payloads → switch to offline-first._ The default horizon is 15 s to match it.
 

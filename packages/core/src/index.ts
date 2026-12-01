@@ -15,3 +15,7 @@ export * from './sync/store.js';
 export * from './sync/engine.js';
 export * from './evaluation/events.js';
 export * from './evaluation/metrics.js';
+export * from './benchmark/http.js';
+export * from './benchmark/workload.js';
+export * from './benchmark/runner.js';
+export * from './benchmark/summary.js';
