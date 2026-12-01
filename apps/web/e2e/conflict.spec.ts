@@ -19,8 +19,16 @@ test('a concurrent edit becomes a conflict that the user resolves', async ({ pag
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Sync Center' })
     .click();
+  // Hold this tab's sync back until the remote edit has landed, so the local edit is guaranteed
+  // to arrive second (on a high-latency database the reconnect sync could otherwise win the race).
+  await page.route('**/api/sync/**', (route) => route.abort('internetdisconnected'));
   await context.setOffline(false);
+  const remoteEdit = page.waitForResponse(
+    (r) => r.request().method() === 'PATCH' && /\/api\/tasks\//.test(r.url()) && r.ok(),
+  );
   await page.getByRole('button', { name: 'Edit on another device' }).click();
+  await remoteEdit;
+  await page.unroute('**/api/sync/**');
   await page.getByRole('button', { name: 'Sync now' }).first().click();
 
   const keepMine = page.getByRole('button', { name: 'Keep mine' });

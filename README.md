@@ -38,15 +38,21 @@ Offline reload needs the service worker, so test it on the built app (port 8787)
 
 E2E tests start their own server on port 8799 (in-memory database, simulation on) and use the
 installed Google Chrome; set `E2E_CHANNEL=bundled` to use Playwright's Chromium (`npx playwright
-install chromium`) or `E2E_CHANNEL=msedge` for Edge.
+install chromium`) or `E2E_CHANNEL=msedge` for Edge. `E2E_BASE_URL=http://localhost:8787` runs
+the specs against an already-running server instead, e.g. one backed by Neon.
 
 ## Deploy
 
 One Node service serves the API and the built app. [`render.yaml`](render.yaml) is a Render
 Blueprint (build `npm ci --include=dev && npm run build`, start `npm start`, health check
-`/api/health`). Set `DATABASE_URL` to a hosted Postgres such as Neon or Supabase
-(`?sslmode=require`); migrations run on start. Without it the server uses PGlite on ephemeral
-disk, which is fine for a demo but loses data on restart.
+`/api/health`). The database is Neon Postgres (project linked in `neon.ts`): set
+`DATABASE_URL` to the pooled (`-pooler`) connection string for app traffic and
+`DATABASE_URL_UNPOOLED` to the direct one, which is used only for migrations on start (retried
+with backoff if the database is briefly unreachable). Without `DATABASE_URL` the server uses
+PGlite on ephemeral disk, which is fine for a demo but loses data on restart.
+
+Locally, `neon env pull` writes both URLs to `.env.local` (gitignored), and `npm run dev:server`
+loads it, so local development talks to the linked Neon branch.
 
 ## Measured results
 

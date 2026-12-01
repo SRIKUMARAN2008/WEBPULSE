@@ -7,6 +7,11 @@ const EnvSchema = z.object({
   PORT: z.coerce.number().int().min(0).max(65535).default(8787),
   /** Hosted Postgres. When unset, an embedded PGlite database is used. */
   DATABASE_URL: z.string().url().optional(),
+  /**
+   * Direct (non-pooled) connection for schema migrations, e.g. Neon's DATABASE_URL_UNPOOLED.
+   * Migrations fall back to DATABASE_URL when unset.
+   */
+  DATABASE_URL_UNPOOLED: z.string().url().optional(),
   /** PGlite data directory. "memory" keeps everything in memory (tests). */
   PGLITE_DIR: z.string().min(1).default('.pglite'),
   SIMULATION_ENABLED: bool.default('false'),

@@ -16,7 +16,11 @@ services:
         value: '22'
       - key: NODE_ENV
         value: production
+      # Neon: DATABASE_URL = pooled (-pooler) string for app traffic,
+      # DATABASE_URL_UNPOOLED = direct string, used only for migrations on start.
       - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
         sync: false
       - key: SIMULATION_ENABLED
         value: 'true'
