@@ -6,7 +6,50 @@ WebPulse measures real network conditions, forecasts short-term degradation, ada
 
 **Measure → Predict → Adapt → Recover → Verify**
 
-> Work in progress (build window 1–6 Dec 2026). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) and the [API reference](docs/API.md).
+**Live demo:** https://webpulse-eight.vercel.app · **Repo:** https://github.com/SRIKUMARAN2008/WEBPULSE
+
+Docs: [Requirements](docs/REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md) · [Benchmark method](docs/benchmark/methodology.md) · [Build plan](docs/IMPLEMENTATION_PLAN.md)
+
+## The problem
+
+Most web apps only react to the network: when it slows down, the app slows down, and when it drops, unsaved work is lost. WebPulse watches its own requests, forecasts trouble about 15 seconds ahead, and changes how it works before the network fails.
+
+## How it adapts
+
+The forecast and the current state drive one of six modes (Healthy, Stable, Degraded, Critical, Offline, Recovering). Each mode sets behaviour in all seven adaptation areas of the challenge:
+
+| Area                 | What changes                                                                    |
+| -------------------- | ------------------------------------------------------------------------------- |
+| Resource loading     | Prefetches and warms the cache when risk rises; secondary panels pause          |
+| API calls            | Priority transport: background calls deferred, writes queued                    |
+| Sync frequency       | Interval and batch size per mode, exponential backoff on failure                |
+| Media quality        | Images requested at high, medium or low quality per mode                        |
+| Data compression     | Sync bodies gzipped (`CompressionStream`) when the network is degraded          |
+| Caching              | Service worker switches from stale-while-revalidate to cache-first              |
+| Computation location | Search and stats run on the server when healthy, locally in IndexedDB otherwise |
+
+Offline, the app still opens (service worker) with your data (IndexedDB). Edits go into a persistent queue and sync with idempotency keys, so nothing is lost or duplicated, and conflicts can be resolved as keep-mine, keep-server or merge.
+
+## Architecture
+
+```
+Browser (apps/web)                                   Server (apps/server)
+┌───────────────────────────────────────────┐        ┌─────────────────────────────────┐
+│ Pages (React) ── stores (zustand)          │        │ Express                          │
+│      │                                     │  HTTP  │  simulation middleware (per     │
+│ Engine loop ── NetworkEngine (core)        │◀──────▶│    X-WebPulse-Sim session)       │
+│      │  measure → predict → adapt          │        │  auth (bearer → workspace)       │
+│ Transport (priority, timeout, dedupe)      │        │  /probe /tasks /notes /sync      │
+│ Sync engine ◀─ op queue (IndexedDB)        │        │  /search /media /sim /health     │
+│ Service worker: precache + runtime cache   │        │  Postgres (pg │ PGlite)           │
+└───────────────────────────────────────────┘        └─────────────────────────────────┘
+                 ▲                                                   ▲
+                 └──────────── packages/core (pure TypeScript) ──────┘
+```
+
+Details of the predictor, modes and sync protocol are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+**Tech stack:** TypeScript throughout · React + Vite + Tailwind CSS (web) · Express + Postgres (server; Neon in production, PGlite locally) · IndexedDB + Workbox service worker (offline) · Vitest + Playwright (tests) · Vercel (hosting).
 
 ## Layout
 
@@ -115,4 +158,9 @@ timed in real wall-clock time, so exact counts shift slightly between re-runs (e
 
 - **Predictor:** a statistical heuristic (logistic of hand-weighted features). No machine-learning model and no external dataset are used. Weights and thresholds are hand-set, not fitted to the benchmark scenarios.
 - **AI assistance:** an AI coding assistant was used during development. All code is understood and explainable by the participant.
-- **Third-party libraries (so far):** TypeScript, Zod, Express, PGlite, node-postgres (pg), helmet, cors, express-rate-limit, tsx, React, React Router, zustand, idb, Vite, Tailwind CSS, vite-plugin-pwa, Workbox, Vitest, supertest, fake-indexeddb, ESLint (+ react-hooks plugin), typescript-eslint, Prettier. Charts are hand-written SVG (no charting library). The full list will be kept here as libraries are added.
+- **Third-party libraries:**
+  - Runtime: Zod, Express, helmet, cors, express-rate-limit, node-postgres (pg), PGlite, tsx, React, React Router, zustand, idb, lucide-react (icons), Fontsource (Bricolage Grotesque, Geist, Geist Mono fonts).
+  - Build and offline: TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, Workbox, esbuild, Neon config (`@neon/config`, `@neon/env`).
+  - Testing and tooling: Vitest, supertest, fake-indexeddb, Playwright, axe-core (via `@axe-core/playwright`), ESLint (+ react-hooks plugin), typescript-eslint, Prettier.
+  - Charts are hand-written SVG; no charting library is used.
+- **Services:** Vercel (hosting) and Neon (Postgres).
