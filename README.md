@@ -211,7 +211,7 @@ WEBPULSE/
 └── vercel.json          Vercel project config
 ```
 
-## ☁️ Deployment
+## 🚢 Deployment
 
 **Live:** <https://webpulse-eight.vercel.app> on Vercel (function region `sin1`, next to the Neon database in Singapore). Pushes to `main` deploy to production.
 
