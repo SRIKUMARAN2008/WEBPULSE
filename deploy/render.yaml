@@ -1,4 +1,6 @@
 # Render Blueprint: one Node web service serving the API and the built web app.
+# Render looks for render.yaml at the repo root by default: when creating the Blueprint, set its
+# path to deploy/render.yaml.
 # Database: set DATABASE_URL to a hosted Postgres (e.g. Neon or Supabase, with sslmode=require).
 # Without it the service falls back to embedded PGlite on ephemeral disk (data lost on restart).
 services:

@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b1220"/><path d="M8 34h12l5-12 8 24 6-16 4 4h13" fill="none" stroke="#22d3ee" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="WebPulse logo">
+  <defs>
+    <linearGradient id="wp-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1c202b"/>
+      <stop offset="1" stop-color="#08090e"/>
+    </linearGradient>
+    <linearGradient id="wp-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#34d399"/>
+      <stop offset="0.55" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#8ea2ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="28" fill="url(#wp-bg)" stroke="#2e3344" stroke-width="2"/>
+  <!-- Measured signal (solid) up to "now" -->
+  <path d="M18 70 H38 L49 42 L63 94 L76 58" fill="none" stroke="url(#wp-line)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Forecast (dashed) beyond "now" -->
+  <path d="M76 58 L86 70 H110" fill="none" stroke="#8ea2ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 11" opacity="0.9"/>
+  <circle cx="76" cy="58" r="7.5" fill="#eceef4"/>
+  <circle cx="76" cy="58" r="13" fill="none" stroke="#8ea2ff" stroke-width="2" opacity="0.45"/>
+</svg>

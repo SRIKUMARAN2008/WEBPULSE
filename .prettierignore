@@ -1,7 +1,7 @@
 node_modules
 dist
 coverage
-docs/plan-src
+docs/planning/plan.html
 *.pdf
 package-lock.json
 READINESS_CHECKLIST.md

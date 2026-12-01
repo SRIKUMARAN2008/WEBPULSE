@@ -3,6 +3,28 @@
   "private": true,
   "version": "0.1.0",
   "description": "WebPulse: Predictive Network-Aware Application (SNH'26, SNH-WD-04)",
+  "keywords": [
+    "network-aware",
+    "offline-first",
+    "pwa",
+    "predictive",
+    "service-worker",
+    "indexeddb",
+    "sync",
+    "react",
+    "express",
+    "typescript"
+  ],
+  "homepage": "https://webpulse-eight.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SRIKUMARAN2008/WEBPULSE.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SRIKUMARAN2008/WEBPULSE/issues"
+  },
+  "license": "MIT",
+  "author": "SRIKUMARAN2008",
   "type": "module",
   "workspaces": [
     "packages/*",

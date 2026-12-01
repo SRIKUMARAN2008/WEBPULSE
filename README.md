@@ -1,22 +1,74 @@
-# WebPulse: Predictive Network-Aware Application
+<p align="center">
+  <a href="https://webpulse-eight.vercel.app">
+    <img src="docs/assets/banner.svg" alt="WebPulse: sees network trouble coming, and adapts before it hits" width="100%">
+  </a>
+</p>
 
-SNH'26 · Web Development track · Challenge **SNH-WD-04**
+<p align="center">
+  <a href="https://webpulse-eight.vercel.app"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-webpulse--eight.vercel.app-8ea2ff?style=flat-square&logo=vercel&logoColor=white"></a>
+  <a href="https://github.com/SRIKUMARAN2008/WEBPULSE/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/SRIKUMARAN2008/WEBPULSE/ci.yml?branch=main&style=flat-square&label=CI"></a>
+  <img alt="Tests" src="https://img.shields.io/badge/tests-108%20unit%20%C2%B7%2024%20e2e-34d399?style=flat-square">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-38bdf8?style=flat-square"></a>
+  <br>
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-149eca?style=flat-square&logo=react&logoColor=white">
+  <img alt="Node 20+" src="https://img.shields.io/badge/Node-%E2%89%A520-5fa04e?style=flat-square&logo=nodedotjs&logoColor=white">
+  <img alt="Postgres on Neon" src="https://img.shields.io/badge/Postgres-Neon-00e599?style=flat-square&logo=postgresql&logoColor=white">
+  <img alt="PWA, offline-first" src="https://img.shields.io/badge/PWA-offline--first-5a0fc8?style=flat-square&logo=pwa&logoColor=white">
+</p>
 
-WebPulse measures real network conditions, forecasts short-term degradation, adapts before the network fails, keeps working offline, and syncs without losing or duplicating data.
+<p align="center">
+  <b><a href="https://webpulse-eight.vercel.app">Live demo</a></b> ·
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-measured-results">Results</a> ·
+  <a href="#-3-minute-demo">3-minute demo</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
+  <a href="docs/API.md">API</a>
+</p>
 
-**Measure → Predict → Adapt → Recover → Verify**
+---
 
-**Live demo:** https://webpulse-eight.vercel.app · **Repo:** https://github.com/SRIKUMARAN2008/WEBPULSE
+**WebPulse** is a predictive, network-aware web app built for **SNH'26 · Web Development track · challenge SNH-WD-04**. It measures real network conditions, forecasts degradation about 15 seconds ahead, adapts _before_ the network fails, keeps working offline, and syncs without losing or duplicating data.
 
-Docs: [Requirements](docs/REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md) · [Benchmark method](docs/benchmark/methodology.md) · [Build plan](docs/IMPLEMENTATION_PLAN.md)
+> **Measure → Predict → Adapt → Recover → Verify**
 
-## The problem
+<p align="center">
+  <img src="docs/assets/screenshots/overview.png" alt="WebPulse overview: live network state, a 15-second forecast chart and the risk gauge" width="100%">
+</p>
 
-Most web apps only react to the network: when it slows down, the app slows down, and when it drops, unsaved work is lost. WebPulse watches its own requests, forecasts trouble about 15 seconds ahead, and changes how it works before the network fails.
+## Contents
 
-## How it adapts
+- [Why WebPulse](#-why-webpulse)
+- [Features](#-features)
+- [Screenshots](#-screenshots)
+- [Measured results](#-measured-results)
+- [Architecture](#-architecture)
+- [Quick start](#-quick-start)
+- [3-minute demo](#-3-minute-demo)
+- [Project structure](#-project-structure)
+- [Deployment](#-deployment)
+- [Documentation](#-documentation)
+- [Disclosure](#-disclosure)
+- [License](#-license)
 
-The forecast and the current state drive one of six modes (Healthy, Stable, Degraded, Critical, Offline, Recovering). Each mode sets behaviour in all seven adaptation areas of the challenge:
+## 💡 Why WebPulse
+
+Most web apps only _react_ to the network: when it slows down, the app slows down, and when it drops, unsaved work is lost. WebPulse watches its own requests, forecasts trouble about 15 seconds ahead, and changes how it works before the network fails.
+
+## ✨ Features
+
+- **Live network monitoring:** every request feeds latency, jitter, failure and timeout features into a ring buffer.
+- **Short-term forecast:** a transparent statistical predictor scores degradation risk for the next 15 s, with an uncertainty cone and the reasons behind it.
+- **Six network modes:** Healthy, Stable, Degraded, Critical, Offline and Recovering, driven by the forecast and the current state.
+- **Offline-first workspace:** tasks and notes live in IndexedDB; the service worker opens the app with no network at all.
+- **Lossless sync:** a persistent op queue with idempotency keys and exponential backoff, so nothing is lost or duplicated. Conflicts resolve as keep-mine, keep-server or merge.
+- **Real fault injection:** the Simulation Lab makes the _server_ inject latency, 503s, hangs and dropped connections into one tab's requests.
+- **Built-in benchmark:** a conventional reactive client and WebPulse run side by side on the same seeded scenario.
+- **Polished UI:** command menu (<kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>⌘</kbd> <kbd>K</kbd>), a self-ticking demo guide, hand-written SVG charts, WCAG AA contrast (axe-tested) and a mobile layout.
+
+### How it adapts
+
+Each mode sets behaviour in all seven adaptation areas of the challenge:
 
 | Area                 | What changes                                                                    |
 | -------------------- | ------------------------------------------------------------------------------- |
@@ -28,102 +80,22 @@ The forecast and the current state drive one of six modes (Healthy, Stable, Degr
 | Caching              | Service worker switches from stale-while-revalidate to cache-first              |
 | Computation location | Search and stats run on the server when healthy, locally in IndexedDB otherwise |
 
-Offline, the app still opens (service worker) with your data (IndexedDB). Edits go into a persistent queue and sync with idempotency keys, so nothing is lost or duplicated, and conflicts can be resolved as keep-mine, keep-server or merge.
+## 📸 Screenshots
 
-## Architecture
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshots/sim-lab.png" alt="Simulation Lab mid-scenario: the app has switched to offline-first while latency is still ramping"></td>
+    <td width="50%"><img src="docs/assets/screenshots/analytics.png" alt="Analytics: latency, failures, prediction history and the state timeline on one time axis"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Simulation Lab</b>: offline-first engaged during the latency ramp, before the outage</td>
+    <td align="center"><b>Analytics</b>: every measurement, forecast and decision on one time axis</td>
+  </tr>
+</table>
 
-```
-Browser (apps/web)                                   Server (apps/server)
-┌───────────────────────────────────────────┐        ┌─────────────────────────────────┐
-│ Pages (React) ── stores (zustand)          │        │ Express                          │
-│      │                                     │  HTTP  │  simulation middleware (per     │
-│ Engine loop ── NetworkEngine (core)        │◀──────▶│    X-WebPulse-Sim session)       │
-│      │  measure → predict → adapt          │        │  auth (bearer → workspace)       │
-│ Transport (priority, timeout, dedupe)      │        │  /probe /tasks /notes /sync      │
-│ Sync engine ◀─ op queue (IndexedDB)        │        │  /search /media /sim /health     │
-│ Service worker: precache + runtime cache   │        │  Postgres (pg │ PGlite)           │
-└───────────────────────────────────────────┘        └─────────────────────────────────┘
-                 ▲                                                   ▲
-                 └──────────── packages/core (pure TypeScript) ──────┘
-```
+## 📊 Measured results
 
-Details of the predictor, modes and sync protocol are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-**Tech stack:** TypeScript throughout · React + Vite + Tailwind CSS (web) · Express + Postgres (server; Neon in production, PGlite locally) · IndexedDB + Workbox service worker (offline) · Vitest + Playwright (tests) · Vercel (hosting).
-
-## Layout
-
-| Path            | What                                                                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/core` | Shared, I/O-free logic: monitoring features, heuristic predictor, state machine, adaptation policy, backoff                     |
-| `apps/server`   | Express API: workspaces, tasks/notes, sync push/pull, search, media, simulation                                                 |
-| `apps/web`      | React SPA: Overview, Analytics, Workspace (offline-first), Sim Lab, Sync Center, Benchmark, Settings; service worker; IndexedDB |
-| `docs/`         | Requirements, architecture, analysis, plan                                                                                      |
-
-## Develop
-
-Requires Node.js 20+.
-
-```
-npm install
-cp apps/server/.env.example apps/server/.env   # simulation on, PGlite, serves the built app
-npm run build        # build the web app (apps/web/dist)
-npm run dev:server   # API + built app on http://localhost:8787 (uses .env.local, e.g. Neon, if present)
-npm run dev:local    # the same, but always embedded PGlite: never touches a hosted database
-npm run dev:web      # optional: Vite dev server on http://localhost:5173 (proxies /api)
-npm test             # unit, API, benchmark and web sync integration tests
-npm run bench        # baseline vs WebPulse, 3 seeds (about 2 min); writes docs/benchmark/
-npm run e2e          # build, then Playwright: offline, simulation, conflicts, axe a11y, mobile
-npm run typecheck
-npm run lint
-```
-
-Offline reload needs the service worker, so test it on the built app (port 8787), not the Vite dev server.
-
-E2E tests start their own server on port 8799 (in-memory database, simulation on) and use the
-installed Google Chrome; set `E2E_CHANNEL=bundled` to use Playwright's Chromium (`npx playwright
-install chromium`) or `E2E_CHANNEL=msedge` for Edge. `E2E_BASE_URL=http://localhost:8787` runs
-the specs against an already-running server instead, e.g. one backed by Neon.
-
-## Deploy
-
-**Live demo: https://webpulse-eight.vercel.app** (Vercel, function region `sin1`, next to the
-Neon database in Singapore).
-
-The database is Neon Postgres (project linked in `neon.ts`): set `DATABASE_URL` to the pooled
-(`-pooler`) connection string for app traffic and `DATABASE_URL_UNPOOLED` to the direct one,
-which is used only for migrations (retried with backoff if the database is briefly unreachable).
-
-**Vercel (live).** [`scripts/build-vercel.mjs`](scripts/build-vercel.mjs) (`npm run build:vercel`)
-writes a [Build Output API](https://vercel.com/docs/build-output-api) bundle: the web app goes to
-Vercel's CDN, and the Express API is bundled with esbuild into one Node function
-([`apps/server/src/vercel.ts`](apps/server/src/vercel.ts)) that serves `/api/*`. The pool and
-migrations are set up once per function instance. Project settings: install
-`npm ci --include=dev`, build `node scripts/build-vercel.mjs`, default function region `sin1`,
-plus `SIMULATION_ENABLED=true`, `SIM_HANG_MS=15000`, `TRUST_PROXY=1`, `LOG_REQUESTS=false` and
-the two database URLs. Pushes to `main` deploy to production.
-
-Two differences from a long-running server: Sim Lab sessions live in the function instance's
-memory, so a fresh instance (rare at demo traffic) ends any running scenario and the Sim Lab
-reports the session as gone; and a simulated disconnect reaches the browser as an HTTP 500 rather
-than a dropped connection. The client treats both the same way (failed sample, op kept and
-retried). The first request after a quiet period pays a cold start of a few seconds.
-
-**Render (alternative).** [`render.yaml`](render.yaml) is a Render Blueprint for one long-running
-Node service that serves the API and the built app (build `npm ci --include=dev && npm run build`,
-start `npm start`, health check `/api/health`). Render asks for a card even on the free plan.
-Without `DATABASE_URL` the server uses PGlite on ephemeral disk, which is fine for a demo but
-loses data on restart.
-
-Locally, `neon env pull` writes both URLs to `.env.local` (gitignored), and `npm run dev:server`
-loads it, so local development talks to the linked Neon branch.
-
-## Measured results
-
-`npm run bench` runs a conventional reactive client and WebPulse side by side, with the same seeded
-scenario and the same scripted workload of one task write every 500 ms. Faults are injected by the
-server for real. Full tables: [degrading-network](docs/benchmark/results-degrading-network.md),
-[flaky-commute](docs/benchmark/results-flaky-commute.md). Method: [methodology](docs/benchmark/methodology.md).
+`npm run bench` runs a conventional reactive client and WebPulse side by side, with the same seeded scenario and the same scripted workload of one task write every 500 ms. Faults are injected by the server for real.
 
 | 3 seeds per scenario (re-run 1 Dec)                        | Reactive baseline | WebPulse                  |
 | ---------------------------------------------------------- | ----------------- | ------------------------- |
@@ -135,33 +107,153 @@ server for real. Full tables: [degrading-network](docs/benchmark/results-degradi
 | Backlog drain after reconnect (mean)                       | no queue          | 7.4 s / 5.2 s             |
 | Offline-first engaged before the outage, degrading-network | n/a               | 3 of 3 runs, 16.8 s ahead |
 
-Forecast quality is scored separately, from the same runs' samples replayed in time order. On
-degrading-network: precision 100% (17/17 warnings), recall 37% per prediction (17/46), 0 false
-alarms in 29 quiet predictions, 4 of 4 events warned with a mean lead of 7.8 s. On flaky-commute,
-3 of 6 events had no warning: those were outages that started without any warning signs. These
-are simulated scenarios; the numbers show the mechanism works, not real-world accuracy. Runs are
-timed in real wall-clock time, so exact counts shift slightly between re-runs (e.g. 143 vs 144 lost).
+Forecast quality is scored separately, from the same runs' samples replayed in time order. On degrading-network: precision 100% (17/17 warnings), recall 37% per prediction (17/46), 0 false alarms in 29 quiet predictions, 4 of 4 events warned with a mean lead of 7.8 s. On flaky-commute, 3 of 6 events had no warning: those were outages that started without any warning signs.
 
-## Judge demo (about 3 minutes)
+These are simulated scenarios; the numbers show the mechanism works, not real-world accuracy. Runs are timed in real wall-clock time, so exact counts shift slightly between re-runs (e.g. 143 vs 144 lost). Full tables: [degrading-network](docs/benchmark/results-degrading-network.md) · [flaky-commute](docs/benchmark/results-flaky-commute.md) · [methodology](docs/benchmark/methodology.md).
 
-The **Overview** has a five-step demo guide that ticks each step off as the app observes it, and
-the forecast chart under the network state draws the next 15 seconds ahead of "now": the dashed
-projection and its uncertainty cone, against the degradation threshold. Press **Ctrl K** (**⌘ K** on
-a Mac) anywhere for the command menu: run a scenario, drop the connection, sync, or type any text to
-add it as a task.
+## 🏗 Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser · apps/web"]
+    UI["React pages<br/>zustand stores"] --> Engine["Engine loop<br/>measure → predict → adapt"]
+    Engine --> Transport["Priority transport<br/>timeout · dedupe"]
+    Engine --> Sync["Sync engine"]
+    Sync <--> Queue[("Op queue<br/>IndexedDB")]
+    SW["Service worker<br/>precache + runtime cache"]
+  end
+
+  subgraph Server["Server · apps/server"]
+    Sim["Simulation middleware<br/>per X-WebPulse-Sim session"] --> API["Express API<br/>/probe /tasks /notes /sync<br/>/search /media /sim /health"]
+    API --> DB[("Postgres<br/>Neon · PGlite locally")]
+  end
+
+  Core["packages/core<br/>pure TypeScript: features, predictor,<br/>state machine, policy, backoff"]
+
+  Transport <-->|HTTP| Sim
+  Sync <-->|push / pull| Sim
+  Core -.-> Engine
+  Core -.-> API
+```
+
+The predictor, modes and sync protocol are explained in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+**Tech stack:** TypeScript throughout · React 19 + Vite + Tailwind CSS (web) · Express + Postgres (server; Neon in production, PGlite locally) · IndexedDB + Workbox service worker (offline) · Vitest + Playwright (tests) · Vercel (hosting).
+
+## 🚀 Quick start
+
+Requires **Node.js 20+**. No database or Docker needed: locally the server uses embedded PGlite.
+
+```bash
+git clone https://github.com/SRIKUMARAN2008/WEBPULSE.git
+cd WEBPULSE
+npm install
+cp apps/server/.env.example apps/server/.env   # simulation on, PGlite, serves the built app
+npm run build                                  # build the web app (apps/web/dist)
+npm run dev:local                              # API + app on http://localhost:8787
+```
+
+Open <http://localhost:8787>. Offline reload needs the service worker, so test it on the built app (port 8787), not the Vite dev server.
+
+<details>
+<summary><b>All scripts</b></summary>
+
+| Command                | What it does                                                             |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `npm run dev:local`    | API + built app on :8787, always on embedded PGlite                      |
+| `npm run dev:server`   | The same, but loads `.env.local` (e.g. a Neon database) if present       |
+| `npm run dev:web`      | Vite dev server on :5173 (proxies `/api`)                                |
+| `npm run build`        | Type-check and build the web app                                         |
+| `npm test`             | Unit, API, benchmark and web sync integration tests (Vitest)             |
+| `npm run e2e`          | Build, then Playwright: offline, simulation, conflicts, axe a11y, mobile |
+| `npm run bench`        | Baseline vs WebPulse, 3 seeds (about 2 min); writes `docs/benchmark/`    |
+| `npm run typecheck`    | `tsc` across all workspaces                                              |
+| `npm run lint`         | ESLint                                                                   |
+| `npm run format`       | Prettier                                                                 |
+| `npm run build:vercel` | Vercel Build Output API bundle (see [Deployment](#-deployment))          |
+
+E2E tests start their own server on port 8799 (in-memory database, simulation on) and use the installed Google Chrome. Set `E2E_CHANNEL=bundled` to use Playwright's Chromium (`npx playwright install chromium`) or `E2E_CHANNEL=msedge` for Edge. `E2E_BASE_URL=http://localhost:8787` runs the specs against an already-running server instead.
+
+</details>
+
+## 🎬 3-minute demo
+
+The **Overview** has a five-step demo guide that ticks each step off as the app observes it, and the forecast chart draws the next 15 seconds ahead of "now": the dashed projection and its uncertainty cone, against the degradation threshold. Press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) anywhere for the command menu.
 
 1. Open **Workspace** and add a couple of tasks and a note. They show `synced` within a few seconds.
 2. Open **Simulation Lab**, press **Simulate this tab**, then **Run** `degrading-network`.
-3. Watch **What WebPulse sees**: latency ramps, forecast risk climbs, and the mode moves to Critical
-   (offline-first) before the outage starts. The event list names each adaptation as it switches on.
+3. Watch **What WebPulse sees**: latency ramps, forecast risk climbs, and the mode moves to Critical (offline-first) _before_ the outage starts. The event list names each adaptation as it switches on.
 4. During the outage, go back to **Workspace**: add and edit items. They show `pending`; search runs locally.
-5. After recovery, everything returns to `synced`. **Sync Center** shows every op acknowledged.
-   Its "Demo: create a conflict" card shows keep-mine / keep-server / merge.
+5. After recovery, everything returns to `synced`. **Sync Center** shows every op acknowledged. Its "Demo: create a conflict" card shows keep-mine / keep-server / merge.
 6. **Benchmark** runs the baseline-vs-WebPulse comparison in the browser (about 85 s).
-7. For a real outage, stop the server (or use DevTools → Network → Offline) and reload: the app still opens
-   with your data.
+7. For a real outage, stop the server (or use DevTools → Network → Offline) and reload: the app still opens with your data.
 
-## Disclosure
+## 📁 Project structure
+
+```text
+WEBPULSE/
+├── apps/
+│   ├── server/          Express API: workspaces, tasks/notes, sync push/pull, search, media, simulation
+│   │   ├── src/         routes, middleware, services, db (pg | PGlite), Vercel entry
+│   │   ├── scripts/     benchmark runner (npm run bench)
+│   │   └── test/        API, simulation and benchmark tests
+│   └── web/             React SPA + service worker + IndexedDB
+│       ├── src/pages/   Overview, Analytics, Workspace, Sim Lab, Sync Center, Benchmark, Settings
+│       ├── src/lib/     runtime, transport, sync, offline store, search, media, prefetch
+│       ├── e2e/         Playwright specs (offline, conflicts, a11y, mobile, simulation)
+│       └── test/        sync integration test
+├── packages/
+│   └── core/            I/O-free logic: monitoring, predictor, state machine, policy, backoff, benchmark
+├── docs/                architecture, API, requirements, benchmark results, planning, assets
+├── scripts/             Vercel build, prerequisite check
+├── deploy/              Render Blueprint (alternative host)
+├── neon.ts              Neon project config
+└── vercel.json          Vercel project config
+```
+
+## ☁️ Deployment
+
+**Live:** <https://webpulse-eight.vercel.app> on Vercel (function region `sin1`, next to the Neon database in Singapore). Pushes to `main` deploy to production.
+
+<details>
+<summary><b>Vercel (live)</b></summary>
+
+[`scripts/build-vercel.mjs`](scripts/build-vercel.mjs) (`npm run build:vercel`) writes a [Build Output API](https://vercel.com/docs/build-output-api) bundle: the web app goes to Vercel's CDN, and the Express API is bundled with esbuild into one Node function ([`apps/server/src/vercel.ts`](apps/server/src/vercel.ts)) that serves `/api/*`. The pool and migrations are set up once per function instance.
+
+Project settings: install `npm ci --include=dev`, build `node scripts/build-vercel.mjs`, default function region `sin1`, plus `SIMULATION_ENABLED=true`, `SIM_HANG_MS=15000`, `TRUST_PROXY=1`, `LOG_REQUESTS=false` and the two database URLs.
+
+Two differences from a long-running server: Sim Lab sessions live in the function instance's memory, so a fresh instance ends any running scenario and the Sim Lab reports the session as gone; and a simulated disconnect reaches the browser as an HTTP 500 rather than a dropped connection. The client treats both the same way (failed sample, op kept and retried). The first request after a quiet period pays a cold start of a few seconds.
+
+</details>
+
+<details>
+<summary><b>Database (Neon Postgres)</b></summary>
+
+The project is linked in [`neon.ts`](neon.ts). Set `DATABASE_URL` to the pooled (`-pooler`) connection string for app traffic and `DATABASE_URL_UNPOOLED` to the direct one, which is used only for migrations (retried with backoff if the database is briefly unreachable).
+
+Locally, `neon env pull` writes both URLs to `.env.local` (gitignored), and `npm run dev:server` loads it.
+
+</details>
+
+<details>
+<summary><b>Render (alternative)</b></summary>
+
+[`deploy/render.yaml`](deploy/render.yaml) is a Render Blueprint for one long-running Node service that serves the API and the built app (build `npm ci --include=dev && npm run build`, start `npm start`, health check `/api/health`). Set the Blueprint path to `deploy/render.yaml` when creating it. Without `DATABASE_URL` the server uses PGlite on ephemeral disk, which is fine for a demo but loses data on restart.
+
+</details>
+
+## 📚 Documentation
+
+| Document                                                    | What's inside                                         |
+| ----------------------------------------------------------- | ----------------------------------------------------- |
+| [Requirements](docs/REQUIREMENTS.md)                        | The challenge brief mapped to concrete requirements   |
+| [Architecture](docs/ARCHITECTURE.md)                        | Predictor, modes, adaptation policy and sync protocol |
+| [API reference](docs/API.md)                                | Every HTTP endpoint, headers and payloads             |
+| [Benchmark methodology](docs/benchmark/methodology.md)      | How the baseline-vs-WebPulse comparison is run        |
+| [Implementation plan](docs/planning/IMPLEMENTATION_PLAN.md) | Day-by-day build plan                                 |
+| [Project analysis](docs/planning/PROJECT_ANALYSIS.md)       | Problem analysis and design decisions                 |
+
+## 🔍 Disclosure
 
 - **Predictor:** a statistical heuristic (logistic of hand-weighted features). No machine-learning model and no external dataset are used. Weights and thresholds are hand-set, not fitted to the benchmark scenarios.
 - **AI assistance:** an AI coding assistant was used during development. All code is understood and explainable by the participant.
@@ -171,3 +263,9 @@ add it as a task.
   - Testing and tooling: Vitest, supertest, fake-indexeddb, Playwright, axe-core (via `@axe-core/playwright`), ESLint (+ react-hooks plugin), typescript-eslint, Prettier.
   - Charts are hand-written SVG; no charting library is used.
 - **Services:** Vercel (hosting) and Neon (Postgres).
+
+## 📄 License
+
+[MIT](LICENSE) © 2026 SRIKUMARAN2008
+
+<p align="center"><sub>Built solo in six days for SNH'26 · <a href="https://webpulse-eight.vercel.app">webpulse-eight.vercel.app</a></sub></p>

@@ -9,7 +9,7 @@ export default tseslint.config(
       '.vercel/**',
       '**/dev-dist/**',
       '**/coverage/**',
-      'docs/plan-src/**',
+      'docs/planning/plan.html',
       '**/node_modules/**',
     ],
   },

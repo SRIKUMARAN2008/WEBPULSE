@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="WebPulse: predictive, network-aware web app">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0e1017"/>
+      <stop offset="1" stop-color="#08090e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.35" r="0.55">
+      <stop offset="0" stop-color="#8ea2ff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#8ea2ff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#222634" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="logo-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1c202b"/>
+      <stop offset="1" stop-color="#08090e"/>
+    </linearGradient>
+    <linearGradient id="logo-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#34d399"/>
+      <stop offset="0.55" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#8ea2ff"/>
+    </linearGradient>
+    <linearGradient id="measured" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#34d399"/>
+      <stop offset="0.6" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#fbbf24"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1280" height="320" rx="24"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="320" fill="url(#bg)"/>
+    <rect width="1280" height="320" fill="url(#grid)" opacity="0.55"/>
+    <rect width="1280" height="320" fill="url(#glow)"/>
+  </g>
+  <rect x="0.5" y="0.5" width="1279" height="319" rx="24" fill="none" stroke="#2e3344"/>
+
+  <!-- Logo -->
+  <g transform="translate(72 96)">
+    <rect x="2" y="2" width="124" height="124" rx="28" fill="url(#logo-bg)" stroke="#2e3344" stroke-width="2"/>
+    <path d="M18 70 H38 L49 42 L63 94 L76 58" fill="none" stroke="url(#logo-line)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M76 58 L86 70 H110" fill="none" stroke="#8ea2ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 11" opacity="0.9"/>
+    <circle cx="76" cy="58" r="7.5" fill="#eceef4"/>
+    <circle cx="76" cy="58" r="13" fill="none" stroke="#8ea2ff" stroke-width="2" opacity="0.45"/>
+  </g>
+
+  <!-- Wordmark -->
+  <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+    <text x="232" y="158" fill="#eceef4" font-size="68" font-weight="700" letter-spacing="-1.5">WebPulse</text>
+    <text x="234" y="198" fill="#a3a8ba" font-size="23">Sees network trouble coming, and adapts before it hits.</text>
+  </g>
+  <text x="234" y="236" fill="#8ea2ff" font-size="16" font-family="Consolas, 'Cascadia Mono', Menlo, monospace" letter-spacing="0.5">measure → predict → adapt → recover → verify</text>
+
+  <!-- Forecast chart -->
+  <g transform="translate(860 70)">
+    <!-- threshold -->
+    <line x1="0" y1="52" x2="360" y2="52" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.8"/>
+    <text x="0" y="42" fill="#fb7185" font-size="12" font-family="Consolas, 'Cascadia Mono', Menlo, monospace" opacity="0.9">degradation threshold</text>
+    <!-- uncertainty cone -->
+    <path d="M200 104 L360 24 L360 98 Z" fill="#8ea2ff" opacity="0.14"/>
+    <!-- measured latency -->
+    <path d="M0 158 L25 152 L50 160 L75 146 L100 150 L125 134 L150 128 L175 116 L200 104" fill="none" stroke="url(#measured)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- forecast -->
+    <path d="M200 104 L360 60" fill="none" stroke="#8ea2ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 8"/>
+    <!-- now -->
+    <line x1="200" y1="14" x2="200" y2="180" stroke="#2e3344" stroke-width="1.5"/>
+    <circle cx="200" cy="104" r="6" fill="#eceef4"/>
+    <text x="200" y="198" fill="#8b90a4" font-size="12" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">now</text>
+    <text x="360" y="198" fill="#8b90a4" font-size="12" text-anchor="end" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">+15 s</text>
+    <!-- mode chip -->
+    <g transform="translate(222 150)">
+      <rect width="118" height="26" rx="13" fill="#fb7185" fill-opacity="0.14" stroke="#fb7185" stroke-opacity="0.5"/>
+      <circle cx="16" cy="13" r="4" fill="#fb7185"/>
+      <text x="28" y="17.5" fill="#fb7185" font-size="12.5" font-weight="600" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">Offline-first</text>
+    </g>
+  </g>
+</svg>

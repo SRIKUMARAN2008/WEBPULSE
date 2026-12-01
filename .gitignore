@@ -17,7 +17,7 @@ SNH-*-confirmation.pdf
 *payment*.jpg
 *payment*.jpeg
 SNH 26.jpeg
-.claude/settings.local.json
+.claude/
 dev-dist/
 .neon
 # Vercel build output and local link
