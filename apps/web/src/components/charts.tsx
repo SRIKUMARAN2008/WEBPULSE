@@ -1,4 +1,4 @@
-import type { NetworkMode, PredictionOk } from '@webpulse/core';
+import type { NetworkMode, PredictionOk, RiskCategory } from '@webpulse/core';
 import {
   useEffect,
   useId,
@@ -26,105 +26,233 @@ import { fmtTime, MODE_HEX, MODE_STYLE, RISK_HEX } from './ui';
 
 /* ------------------------------------------------------------------ gauge */
 
-/** 240° arc gauge for forecast risk (0..1), with quarter ticks. */
+/** Upper bound of each risk category, matching `categorise` in @webpulse/core. */
+const RISK_ZONES: { to: number; category: RiskCategory }[] = [
+  { to: 0.3, category: 'low' },
+  { to: 0.6, category: 'elevated' },
+  { to: 0.85, category: 'high' },
+  { to: 1, category: 'severe' },
+];
+
+/**
+ * Forecast risk (0..1) as a 240° dial in the Peak chart glow style: a track tinted by risk zone,
+ * ticks that light up to the current value, a glowing arc with a pulsing tip, and the category and
+ * confidence beside it. The panel is lit in the category colour.
+ */
 export function RiskGauge({ prediction }: { prediction: PredictionOk }) {
   const id = useId();
-  const r = 54;
-  const cx = 70;
-  const cy = 70;
+  const r = 64;
+  const cx = 90;
+  const cy = 86;
   const sweep = 240;
   const start = 150; // degrees, measured clockwise from +x
   const pt = (deg: number, rad = r) => {
     const a = (deg * Math.PI) / 180;
     return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)] as const;
   };
-  const arc = (from: number, to: number) => {
-    const [x1, y1] = pt(from);
-    const [x2, y2] = pt(to);
-    return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+  const arc = (from: number, to: number, rad = r) => {
+    const [x1, y1] = pt(from, rad);
+    const [x2, y2] = pt(to, rad);
+    return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${rad} ${rad} 0 ${to - from > 180 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
   };
+  const at = (f: number) => start + sweep * f;
+
   const risk = Math.max(0, Math.min(1, prediction.risk));
   const color = RISK_HEX[prediction.category];
   const pct = Math.round(risk * 100);
+  const conf = Math.max(0, Math.min(1, prediction.confidence));
+  const full = arc(at(0), at(1));
+  const [tipX, tipY] = pt(at(risk));
+  const ticks = Array.from({ length: 41 }, (_, k) => k / 40);
+  const majors = new Set([0, ...RISK_ZONES.map((z) => z.to)]);
+
   return (
-    <svg
-      viewBox="0 0 140 124"
-      className="w-44 shrink-0"
-      role="img"
-      aria-label={`Forecast risk ${pct} percent, ${prediction.category}`}
+    <div
+      className="glow-chart flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
+      style={{ '--glow': color, padding: '10px 18px 10px 6px' } as CSSProperties}
     >
-      <defs>
-        <filter id={`${id}-glow`} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="3" />
-        </filter>
-      </defs>
-      <path
-        d={arc(start, start + sweep)}
-        fill="none"
-        stroke="var(--color-line)"
-        strokeWidth="8"
-        strokeLinecap="round"
-      />
-      {[0, 0.25, 0.5, 0.75, 1].map((f) => {
-        const [x1, y1] = pt(start + sweep * f, r - 10);
-        const [x2, y2] = pt(start + sweep * f, r - 14);
-        return (
-          <line
-            key={f}
-            x1={x1}
-            y1={y1}
-            x2={x2}
-            y2={y2}
-            stroke="var(--color-line-strong)"
-            strokeWidth="1.5"
-          />
-        );
-      })}
-      {risk > 0.005 && (
-        <>
-          <path
-            d={arc(start, start + sweep * risk)}
-            fill="none"
-            stroke={color}
-            strokeWidth="8"
-            strokeLinecap="round"
-            opacity="0.45"
-            filter={`url(#${id}-glow)`}
-          />
-          <path
-            d={arc(start, start + sweep * risk)}
-            fill="none"
-            stroke={color}
-            strokeWidth="8"
-            strokeLinecap="round"
-            style={{ transition: 'stroke 0.4s' }}
-          />
-        </>
-      )}
-      <text
-        x={cx}
-        y={cy + 6}
-        textAnchor="middle"
-        className="fill-ink display"
-        fontSize="34"
-        fontWeight="600"
+      <svg
+        viewBox="0 0 180 156"
+        className="w-48 shrink-0"
+        role="img"
+        aria-label={`Forecast risk ${pct} percent, ${prediction.category}`}
       >
-        {pct}
-        <tspan fontSize="16" className="fill-muted" dx="1">
-          %
-        </tspan>
-      </text>
-      <text
-        x={cx}
-        y={cy + 24}
-        textAnchor="middle"
-        className="fill-faint num"
-        fontSize="9"
-        letterSpacing="1.5"
-      >
-        RISK
-      </text>
-    </svg>
+        <defs>
+          {/* Dial face: lit from the centre in the category colour. */}
+          <radialGradient id={`${id}-face`}>
+            <stop offset="0" stopColor={color} stopOpacity="0.22" />
+            <stop offset="0.6" stopColor={color} stopOpacity="0.06" />
+            <stop offset="1" stopColor={color} stopOpacity="0" />
+          </radialGradient>
+          {/* The value arc runs through the zone colours, so a rising risk visibly heats up. */}
+          <linearGradient
+            id={`${id}-arc`}
+            gradientUnits="userSpaceOnUse"
+            x1={cx - r}
+            x2={cx + r}
+            y1="0"
+            y2="0"
+          >
+            <stop offset="0" stopColor={RISK_HEX.low} />
+            <stop offset="0.42" stopColor={RISK_HEX.elevated} />
+            <stop offset="0.72" stopColor={RISK_HEX.high} />
+            <stop offset="1" stopColor={RISK_HEX.severe} />
+          </linearGradient>
+          <GlowDotDefs id={`${id}-dot`} color={color} />
+          <filter id={`${id}-blur`} x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4" />
+          </filter>
+        </defs>
+
+        <circle cx={cx} cy={cy} r={r - 6} fill={`url(#${id}-face)`} />
+
+        {/* Zone-tinted track. */}
+        {RISK_ZONES.map((z, k) => {
+          const from = k === 0 ? 0 : RISK_ZONES[k - 1]!.to;
+          return (
+            <path
+              key={z.category}
+              d={arc(
+                at(from) + (k === 0 ? 0 : 1),
+                at(z.to) - (k === RISK_ZONES.length - 1 ? 0 : 1),
+              )}
+              fill="none"
+              stroke={RISK_HEX[z.category]}
+              strokeOpacity={z.category === prediction.category ? 0.24 : 0.12}
+              strokeWidth="9"
+              strokeLinecap={k === 0 || k === RISK_ZONES.length - 1 ? 'round' : 'butt'}
+            />
+          );
+        })}
+
+        {/* Ticks light up to the current value. */}
+        {ticks.map((f) => {
+          const major = majors.has(f);
+          const [x1, y1] = pt(at(f), r + 10);
+          const [x2, y2] = pt(at(f), r + (major ? 17 : 13));
+          const lit = f <= risk + 1e-9;
+          return (
+            <line
+              key={f}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke={lit ? color : '#fff'}
+              strokeOpacity={lit ? 0.95 : major ? 0.3 : 0.12}
+              strokeWidth={major ? 1.6 : 1}
+              strokeLinecap="round"
+              style={{ transition: 'stroke 0.4s, stroke-opacity 0.4s' }}
+            />
+          );
+        })}
+
+        {/* Value arc: blurred glow under a gradient stroke. */}
+        <path
+          d={full}
+          pathLength={100}
+          fill="none"
+          stroke={color}
+          strokeOpacity="0.55"
+          strokeWidth="12"
+          strokeLinecap="round"
+          strokeDasharray={`${Math.max(pct, 0.01)} 100`}
+          filter={`url(#${id}-blur)`}
+          style={{ transition: 'stroke-dasharray 0.7s var(--ease-out-expo), stroke 0.4s' }}
+        />
+        <path
+          d={full}
+          pathLength={100}
+          fill="none"
+          stroke={`url(#${id}-arc)`}
+          strokeWidth="9"
+          strokeLinecap="round"
+          strokeDasharray={`${Math.max(pct, 0.01)} 100`}
+          style={{ transition: 'stroke-dasharray 0.7s var(--ease-out-expo)' }}
+        />
+
+        <g className="glow-dot-in" style={{ animationDelay: '0.2s' }}>
+          <GlowDot id={`${id}-dot`} cx={tipX} cy={tipY} color={color} pulse size={0.85} />
+        </g>
+
+        {/* Readout. */}
+        <text
+          x={cx}
+          y={cy + 9}
+          textAnchor="middle"
+          className="display"
+          fontSize="40"
+          fontWeight="600"
+          fill={LABEL_STRONG}
+        >
+          {pct}
+          <tspan fontSize="17" fill={LABEL_FILL} dx="1">
+            %
+          </tspan>
+        </text>
+        <text
+          x={cx}
+          y={cy + 27}
+          textAnchor="middle"
+          className="num"
+          fontSize="8.5"
+          letterSpacing="1.8"
+          fill={LABEL_FILL}
+        >
+          RISK
+        </text>
+        {[0, 1].map((f) => {
+          const [lx, ly] = pt(at(f), r + 4);
+          return (
+            <text
+              key={f}
+              x={lx}
+              y={ly + 16}
+              textAnchor="middle"
+              className="num"
+              fontSize="8.5"
+              fill={LABEL_FILL}
+            >
+              {f * 100}
+            </text>
+          );
+        })}
+      </svg>
+
+      <div className="min-w-0 flex-1 pb-1" style={{ minWidth: '8.5rem' }}>
+        <div className="num text-[10px] tracking-[0.14em]" style={{ color: LABEL_FILL }}>
+          NEXT {prediction.horizonS} S
+        </div>
+        <div
+          className="display mt-1 text-2xl font-semibold capitalize leading-tight"
+          style={{ color, textShadow: `0 0 18px ${color}66` }}
+        >
+          {prediction.category} risk
+        </div>
+        <div className="mt-3 flex items-baseline justify-between text-xs">
+          <span style={{ color: LABEL_FILL }}>Confidence</span>
+          <span className="num" style={{ color: LABEL_STRONG }}>
+            {Math.round(conf * 100)}%
+          </span>
+        </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+          <div
+            className="h-full rounded-full transition-[width] duration-500"
+            style={{
+              width: `${conf * 100}%`,
+              background: color,
+              boxShadow: `0 0 10px ${color}`,
+            }}
+          />
+        </div>
+        <div className="mt-2.5 text-xs" style={{ color: LABEL_FILL }}>
+          <span className="num" style={{ color: LABEL_STRONG }}>
+            {prediction.sampleCount}
+          </span>{' '}
+          samples
+        </div>
+      </div>
+    </div>
   );
 }
 

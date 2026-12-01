@@ -21,7 +21,6 @@ import {
   MODE_STYLE,
   PageHeader,
   ProgressBar,
-  RISK_STYLE,
   SimBadge,
   Stat,
 } from '../components/ui';
@@ -188,20 +187,7 @@ export default function Overview() {
           <Card title={`Forecast · next ${p.horizonS} s`} icon={Radar}>
             {p.status === 'OK' ? (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <RiskGauge prediction={p} />
-                  <div className="min-w-0">
-                    <div className={`text-lg font-semibold capitalize ${RISK_STYLE[p.category]}`}>
-                      {p.category} risk
-                    </div>
-                    <div className="mt-0.5 text-xs text-muted">
-                      confidence <span className="num text-ink">{fmtPct(p.confidence)}</span>
-                    </div>
-                    <div className="text-xs text-muted">
-                      <span className="num text-ink">{p.sampleCount}</span> samples
-                    </div>
-                  </div>
-                </div>
+                <RiskGauge prediction={p} />
                 <p className="text-sm">{forecastText(p)}</p>
                 <div>
                   <div className="eyebrow mb-2">Why</div>
