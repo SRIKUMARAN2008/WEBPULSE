@@ -169,7 +169,7 @@ export default function SimLab() {
   return (
     <>
       {header}
-      <div className="stagger grid gap-4 lg:grid-cols-3">
+      <div className="stagger grid gap-4 xl:grid-cols-3">
         <Card title="Session" icon={Power}>
           <div
             className={`flex items-center gap-3 rounded-xl border p-3 ${sessionId ? 'border-mode-degraded/35 bg-mode-degraded/[0.07]' : 'border-line bg-bg/40'}`}
@@ -388,7 +388,7 @@ export default function SimLab() {
         <Card
           title="What WebPulse sees"
           icon={Activity}
-          className="lg:col-span-2"
+          className="xl:col-span-2"
           aside={evaluation ? <ModeBadge mode={evaluation.mode} /> : null}
         >
           <NetworkTimeline points={history} />

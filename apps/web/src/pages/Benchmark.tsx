@@ -298,8 +298,8 @@ export default function Benchmark() {
         title="Benchmark"
         description="The same seeded network failure, the same workload, two clients: a conventional reactive app and WebPulse. Then we count what actually reached the server."
       />
-      <div className="stagger grid gap-4 lg:grid-cols-3">
-        <Card title="Run a comparison" icon={FlaskRound} className="lg:col-span-2">
+      <div className="stagger grid gap-4 xl:grid-cols-3">
+        <Card title="Run a comparison" icon={FlaskRound} className="xl:col-span-2">
           <p className="text-sm text-muted">
             One task write every 500 ms, sent at the same time by both clients, each with its own
             workspace and simulation session.

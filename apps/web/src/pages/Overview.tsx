@@ -67,8 +67,8 @@ function Why({ contributors }: { contributors: Contributor[] }) {
 
 function Skeleton() {
   return (
-    <div className="grid gap-4 lg:grid-cols-12" aria-busy="true">
-      {['h-64 lg:col-span-8', 'h-64 lg:col-span-4', 'h-72 lg:col-span-8', 'h-72 lg:col-span-4'].map(
+    <div className="grid gap-4 xl:grid-cols-12" aria-busy="true">
+      {['h-64 xl:col-span-8', 'h-64 xl:col-span-4', 'h-72 xl:col-span-8', 'h-72 xl:col-span-4'].map(
         (c) => (
           <div key={c} className={`card animate-pulse ${c}`} />
         ),
@@ -112,11 +112,11 @@ export default function Overview() {
   return (
     <>
       {header}
-      <div className="stagger grid gap-4 lg:grid-cols-12">
+      <div className="stagger grid gap-4 xl:grid-cols-12">
         <Card
           title="Network state"
           icon={Activity}
-          className="overflow-hidden lg:col-span-8"
+          className="overflow-hidden xl:col-span-8"
           aside={lastSample?.simulated ? <SimBadge /> : null}
         >
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
@@ -164,10 +164,10 @@ export default function Overview() {
           </div>
         </Card>
 
-        <Card title={`Forecast · next ${p.horizonS} s`} icon={Radar} className="lg:col-span-4">
+        <Card title={`Forecast · next ${p.horizonS} s`} icon={Radar} className="xl:col-span-4">
           {p.status === 'OK' ? (
             <div className="space-y-4">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <RiskGauge prediction={p} />
                 <div className="min-w-0">
                   <div className={`text-lg font-semibold capitalize ${RISK_STYLE[p.category]}`}>
@@ -203,19 +203,19 @@ export default function Overview() {
           </p>
         </Card>
 
-        <Card title="Last 2 minutes" icon={ChartSpline} className="lg:col-span-8">
+        <Card title="Last 2 minutes" icon={ChartSpline} className="xl:col-span-8">
           <NetworkTimeline points={history} />
           <TimelineLegend />
         </Card>
 
-        <Card title="Adaptations in effect" icon={SlidersHorizontal} className="lg:col-span-4">
+        <Card title="Adaptations in effect" icon={SlidersHorizontal} className="xl:col-span-4">
           <AdaptationPanel policy={policy} />
         </Card>
 
         <Card
           title="Recent events"
           icon={ScrollText}
-          className="lg:col-span-12"
+          className="xl:col-span-12"
           aside={
             <Link to="/analytics" className="btn btn-ghost btn-sm">
               All analytics <ArrowRight className="h-3.5 w-3.5" aria-hidden />
