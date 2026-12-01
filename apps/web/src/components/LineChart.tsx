@@ -1,6 +1,18 @@
 import type { NetworkMode } from '@webpulse/core';
 import { useId, type CSSProperties } from 'react';
 import { areaPath, ChartTooltip, linePath, ModeBand, useChartHover, useChartWidth } from './charts';
+import {
+  AreaFill,
+  CrosshairFill,
+  FadeStroke,
+  GlowBlur,
+  GlowDot,
+  GlowDotDefs,
+  GlowGrid,
+  LABEL_FILL,
+  lastValue,
+  RevealClip,
+} from './glow';
 
 export interface Series {
   label: string;
@@ -213,10 +225,6 @@ export function LineChart({
 
 /* ------------------------------------------------------------------ glow variant */
 
-const GRID_DX = 40;
-const GRID_DY = 32;
-const LABEL_FILL = 'rgb(206 214 236 / 0.6)';
-
 interface GlowPlotProps {
   id: string;
   accent: string;
@@ -233,38 +241,6 @@ interface GlowPlotProps {
   x: (t: number) => number;
   y: (v: number) => number;
   formatY: (v: number) => string;
-}
-
-/** Last index holding a value, or -1. */
-function lastValue(values: (number | null)[]) {
-  for (let k = values.length - 1; k >= 0; k--) if (values[k] !== null) return k;
-  return -1;
-}
-
-/** A glowing dot like the Peak chart's: soft halo, coloured body lit from below. */
-function GlowDot({
-  id,
-  cx,
-  cy,
-  color,
-  pulse,
-}: {
-  id: string;
-  cx: number;
-  cy: number;
-  color: string;
-  pulse?: boolean;
-}) {
-  return (
-    <g transform={`translate(${cx.toFixed(1)} ${cy.toFixed(1)})`}>
-      <circle r="15" fill={`url(#${id})`} />
-      {pulse && (
-        <circle r="6" fill="none" stroke={color} strokeWidth="1.5" className="glow-pulse" />
-      )}
-      <circle r="5.5" fill={color} />
-      <circle r="5.5" fill={`url(#${id}-lit)`} />
-    </g>
-  );
 }
 
 function GlowPlot({
@@ -287,82 +263,29 @@ function GlowPlot({
   const lead = series[0];
   const tip = lead ? lastValue(lead.values) : -1;
   const hovering = hoverIdx !== null && times[hoverIdx] !== undefined;
-  const cols = Math.ceil(width / GRID_DX);
-  const rows = Math.ceil(height / GRID_DY);
-  const cx = width / 2;
 
   return (
     <>
       <defs>
-        {/* grid fades out upward and toward the sides */}
-        <radialGradient id={`${id}-gm`} cx="50%" cy="100%" r="80%" fx="50%" fy="100%">
-          <stop offset="0" stopColor="#fff" stopOpacity="1" />
-          <stop offset="0.55" stopColor="#fff" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </radialGradient>
-        <mask id={`${id}-grid`}>
-          <rect width={width} height={height} fill={`url(#${id}-gm)`} />
-        </mask>
-        <linearGradient id={`${id}-area`} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={lead?.color} stopOpacity="0.32" />
-          <stop offset="1" stopColor={lead?.color} stopOpacity="0" />
-        </linearGradient>
-        {/* lines fade toward the oldest sample, brightest at "now" */}
+        {lead && <AreaFill id={`${id}-area`} color={lead.color} />}
         {series.map((s, k) => (
-          <linearGradient
+          <FadeStroke
             key={s.label}
             id={`${id}-l${k}`}
-            gradientUnits="userSpaceOnUse"
+            color={s.color}
             x1={pad.l}
             x2={width - pad.r}
-            y1="0"
-            y2="0"
-          >
-            <stop offset="0" stopColor={s.color} stopOpacity="0.18" />
-            <stop offset="0.55" stopColor={s.color} stopOpacity="0.7" />
-            <stop offset="1" stopColor={s.color} stopOpacity="1" />
-          </linearGradient>
+          />
         ))}
         {series.map((s, k) => (
-          <radialGradient key={s.label} id={`${id}-d${k}`}>
-            <stop offset="0" stopColor={s.color} stopOpacity="0.5" />
-            <stop offset="0.45" stopColor={s.color} stopOpacity="0.4" />
-            <stop offset="0.7" stopColor={s.color} stopOpacity="0.14" />
-            <stop offset="1" stopColor={s.color} stopOpacity="0" />
-          </radialGradient>
+          <GlowDotDefs key={s.label} id={`${id}-d${k}`} color={s.color} />
         ))}
-        {series.map((s, k) => (
-          <linearGradient key={s.label} id={`${id}-d${k}-lit`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#fff" stopOpacity="0" />
-            <stop offset="0.45" stopColor="#fff" stopOpacity="0.3" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0.8" />
-          </linearGradient>
-        ))}
-        <linearGradient id={`${id}-xh`} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={accent} stopOpacity="0" />
-          <stop offset="0.5" stopColor={accent} stopOpacity="0.55" />
-          <stop offset="1" stopColor={accent} stopOpacity="0" />
-        </linearGradient>
-        <filter id={`${id}-blur`} x="-10%" y="-50%" width="120%" height="200%">
-          <feGaussianBlur stdDeviation="4" />
-        </filter>
-        <clipPath id={`${id}-reveal`}>
-          <rect className="glow-reveal" width={width} height={height} />
-        </clipPath>
+        <CrosshairFill id={`${id}-xh`} color={accent} />
+        <GlowBlur id={`${id}-blur`} />
+        <RevealClip id={`${id}-reveal`} width={width} height={height} />
       </defs>
 
-      <g mask={`url(#${id}-grid)`} stroke={accent} strokeOpacity="0.22" strokeWidth="1">
-        {Array.from({ length: cols * 2 + 1 }, (_, k) => {
-          const gx = cx + (k - cols) * GRID_DX;
-          return gx < 0 || gx > width ? null : (
-            <line key={`v${k}`} x1={gx} x2={gx} y1={0} y2={base} />
-          );
-        })}
-        {Array.from({ length: rows }, (_, k) => {
-          const gy = base - k * GRID_DY;
-          return gy < 0 ? null : <line key={`h${k}`} x1={0} x2={width} y1={gy} y2={gy} />;
-        })}
-      </g>
+      <GlowGrid id={id} width={width} height={height} base={base} color={accent} />
 
       {ticks.map((v) => (
         <text

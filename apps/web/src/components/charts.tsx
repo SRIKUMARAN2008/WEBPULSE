@@ -1,6 +1,27 @@
 import type { NetworkMode, PredictionOk } from '@webpulse/core';
-import { useEffect, useId, useRef, useState, type PointerEvent, type RefObject } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type RefObject,
+} from 'react';
 import type { HistoryPoint } from '../stores/app';
+import {
+  AreaFill,
+  CrosshairFill,
+  FadeStroke,
+  GlowBlur,
+  GlowDot,
+  GlowDotDefs,
+  GlowGrid,
+  LABEL_FILL,
+  LABEL_STRONG,
+  lastValue,
+  RevealClip,
+} from './glow';
 import { fmtTime, MODE_HEX, MODE_STYLE, RISK_HEX } from './ui';
 
 /* ------------------------------------------------------------------ gauge */
@@ -289,20 +310,25 @@ interface TimelineProps {
   windowMs?: number;
 }
 
+const ACCENT = 'var(--color-accent)';
+const RISK = 'var(--color-risk)';
+
 /**
  * Two aligned panels over the same time axis: latency (area) above, forecast risk (0–100%)
- * below, with the network-mode band between them. Separate scales, never a dual axis.
+ * below, with the network-mode band between them. Separate scales, never a dual axis. Drawn in
+ * the Peak chart's glow style, like the Analytics charts.
  */
 export function NetworkTimeline({ points, windowMs = 120_000 }: TimelineProps) {
   const id = useId();
   const [box, width] = useChartWidth<HTMLDivElement>();
-  const pad = { l: 44, r: 10 };
-  const latTop = 8;
-  const latH = 130;
+  const pad = { l: 46, r: 16 };
+  const latTop = 22;
+  const latH = 132;
   const bandY = latTop + latH + 12;
-  const riskTop = bandY + 22;
-  const riskH = 44;
-  const height = riskTop + riskH + 16;
+  const riskTop = bandY + 32;
+  const riskH = 46;
+  const riskBase = riskTop + riskH;
+  const height = riskBase + 24;
 
   const now = points.length ? points[points.length - 1]!.t : Date.now();
   const start = now - windowMs;
@@ -317,12 +343,21 @@ export function NetworkTimeline({ points, windowMs = 120_000 }: TimelineProps) {
   const yRisk = (v: number) => riskTop + (1 - v) * riskH;
   const step = plotW / (windowMs / 1000);
   const ticks = [0, 0.5, 1].map((f) => Math.round((maxLatency / 1.15) * f));
+  const axis = [1, 0.75, 0.5, 0.25].map((f) => (windowMs / 1000) * f);
+
+  const latTip = lastValue(lat);
+  const riskTip = lastValue(risk);
+  const tipMode = visible.at(-1)?.mode;
 
   const hover = useHover(times, (vx) => start + ((vx - pad.l) / plotW) * windowMs, width);
   const h = hover.idx !== null ? visible[hover.idx] : undefined;
 
   return (
-    <div className="relative" ref={box}>
+    <div
+      className="glow-chart relative"
+      style={{ '--glow': tipMode ? MODE_HEX[tipMode] : ACCENT } as CSSProperties}
+      ref={box}
+    >
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="h-auto w-full touch-none select-none"
@@ -332,123 +367,173 @@ export function NetworkTimeline({ points, windowMs = 120_000 }: TimelineProps) {
         onPointerLeave={hover.onPointerLeave}
       >
         <defs>
-          <linearGradient id={`${id}-lat`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="var(--color-accent)" stopOpacity="0.28" />
-            <stop offset="1" stopColor="var(--color-accent)" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id={`${id}-risk`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="var(--color-risk)" stopOpacity="0.25" />
-            <stop offset="1" stopColor="var(--color-risk)" stopOpacity="0" />
-          </linearGradient>
+          <AreaFill id={`${id}-lat`} color={ACCENT} />
+          <AreaFill id={`${id}-risk`} color={RISK} opacity={0.3} />
+          <FadeStroke id={`${id}-latl`} color={ACCENT} x1={pad.l} x2={width - pad.r} />
+          <FadeStroke id={`${id}-riskl`} color={RISK} x1={pad.l} x2={width - pad.r} />
+          <GlowDotDefs id={`${id}-dl`} color={ACCENT} />
+          <GlowDotDefs id={`${id}-dr`} color={RISK} />
+          <CrosshairFill id={`${id}-xh`} color={ACCENT} />
+          <GlowBlur id={`${id}-blur`} />
+          <GlowBlur id={`${id}-bandblur`} std={3} />
+          <RevealClip id={`${id}-reveal`} width={width} height={height} />
         </defs>
 
-        {ticks.map((v) => (
-          <g key={v}>
-            <line
-              x1={pad.l}
-              x2={width - pad.r}
-              y1={yLat(v)}
-              y2={yLat(v)}
-              stroke="var(--color-line)"
-              strokeDasharray="2 5"
-            />
-            <text
-              x={pad.l - 8}
-              y={yLat(v) + 3}
-              textAnchor="end"
-              fontSize="10"
-              className="num fill-faint"
-            >
-              {v}
-            </text>
-          </g>
-        ))}
-        <text x={pad.l - 8} y={latTop - 0} textAnchor="end" fontSize="9" className="num fill-faint">
-          ms
+        <GlowGrid id={id} width={width} height={height} base={riskBase} color={ACCENT} />
+
+        {/* Latency panel. */}
+        <text x={pad.l} y={12} fontSize="9.5" letterSpacing="1.4" className="num" fill={LABEL_FILL}>
+          LATENCY · ms
         </text>
+        {ticks.map((v) => (
+          <text
+            key={v}
+            x={pad.l - 10}
+            y={yLat(v) + 3}
+            textAnchor="end"
+            fontSize="10"
+            className="num"
+            fill={LABEL_FILL}
+          >
+            {v}
+          </text>
+        ))}
 
-        <path d={areaPath(times, lat, x, yLat, latTop + latH)} fill={`url(#${id}-lat)`} />
-        <path
-          d={linePath(times, lat, x, yLat)}
-          fill="none"
-          stroke="var(--color-accent)"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-
+        {/* Network mode band, with a soft glow under it. */}
+        <g filter={`url(#${id}-bandblur)`} opacity="0.7">
+          <ModeBand times={times} modes={visible.map((p) => p.mode)} x={x} y={bandY} step={step} />
+        </g>
         <ModeBand times={times} modes={visible.map((p) => p.mode)} x={x} y={bandY} step={step} />
 
+        {/* Risk panel. */}
         {[0, 1].map((v) => (
-          <g key={v}>
-            <line
-              x1={pad.l}
-              x2={width - pad.r}
-              y1={yRisk(v)}
-              y2={yRisk(v)}
-              stroke="var(--color-line)"
-              strokeDasharray="2 5"
-            />
-            <text
-              x={pad.l - 8}
-              y={yRisk(v) + 3}
-              textAnchor="end"
-              fontSize="10"
-              className="num fill-faint"
-            >
-              {v * 100}%
-            </text>
-          </g>
+          <text
+            key={v}
+            x={pad.l - 10}
+            y={yRisk(v) + 3}
+            textAnchor="end"
+            fontSize="10"
+            className="num"
+            fill={LABEL_FILL}
+          >
+            {v * 100}%
+          </text>
         ))}
-        <path d={areaPath(times, risk, x, yRisk, riskTop + riskH)} fill={`url(#${id}-risk)`} />
-        <path
-          d={linePath(times, risk, x, yRisk)}
-          fill="none"
-          stroke="var(--color-risk)"
-          strokeWidth="1.75"
-          strokeDasharray="4 3"
-        />
-
-        <text x={pad.l} y={height - 2} fontSize="10" className="num fill-faint">
-          −{windowMs / 1000}s
-        </text>
         <text
           x={width - pad.r}
-          y={height - 2}
+          y={bandY + 20}
+          textAnchor="end"
+          fontSize="9.5"
+          letterSpacing="1.4"
+          className="num"
+          fill={LABEL_FILL}
+        >
+          FORECAST RISK
+        </text>
+
+        <g clipPath={`url(#${id}-reveal)`}>
+          <path d={areaPath(times, lat, x, yLat, latTop + latH)} fill={`url(#${id}-lat)`} />
+          <path
+            d={linePath(times, lat, x, yLat)}
+            fill="none"
+            stroke={ACCENT}
+            strokeOpacity="0.5"
+            strokeWidth="6"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            filter={`url(#${id}-blur)`}
+          />
+          <path
+            d={linePath(times, lat, x, yLat)}
+            fill="none"
+            stroke={`url(#${id}-latl)`}
+            strokeWidth="2.6"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+
+          <path d={areaPath(times, risk, x, yRisk, riskBase)} fill={`url(#${id}-risk)`} />
+          <path
+            d={linePath(times, risk, x, yRisk)}
+            fill="none"
+            stroke={RISK}
+            strokeOpacity="0.4"
+            strokeWidth="5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            filter={`url(#${id}-blur)`}
+          />
+          <path
+            d={linePath(times, risk, x, yRisk)}
+            fill="none"
+            stroke={`url(#${id}-riskl)`}
+            strokeWidth="1.8"
+            strokeDasharray="4 4"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        </g>
+
+        {axis.map((s, k) => (
+          <text
+            key={s}
+            x={x(now - s * 1000)}
+            y={height - 6}
+            textAnchor={k === 0 ? 'start' : 'middle'}
+            fontSize="10"
+            className="num"
+            fill={LABEL_FILL}
+          >
+            −{s}s
+          </text>
+        ))}
+        <text
+          x={width - pad.r}
+          y={height - 6}
           textAnchor="end"
           fontSize="10"
-          className="num fill-faint"
+          fontWeight="600"
+          className="num"
+          fill={LABEL_STRONG}
         >
           now
         </text>
 
-        {h && (
+        {h ? (
           <g>
             <line
               x1={x(h.t)}
               x2={x(h.t)}
               y1={latTop}
-              y2={riskTop + riskH}
-              stroke="var(--color-muted)"
-              strokeOpacity="0.5"
+              y2={riskBase}
+              stroke={`url(#${id}-xh)`}
+              strokeWidth="1.5"
             />
             {h.latencyMs !== null && (
-              <circle
-                cx={x(h.t)}
-                cy={yLat(h.latencyMs)}
-                r="4"
-                fill="var(--color-accent)"
-                stroke="var(--color-surface)"
-                strokeWidth="2"
-              />
+              <GlowDot id={`${id}-dl`} cx={x(h.t)} cy={yLat(h.latencyMs)} color={ACCENT} />
             )}
             {h.risk !== null && (
-              <circle
-                cx={x(h.t)}
-                cy={yRisk(h.risk)}
-                r="4"
-                fill="var(--color-risk)"
-                stroke="var(--color-surface)"
-                strokeWidth="2"
+              <GlowDot id={`${id}-dr`} cx={x(h.t)} cy={yRisk(h.risk)} color={RISK} size={0.75} />
+            )}
+          </g>
+        ) : (
+          <g className="glow-dot-in">
+            {latTip >= 0 && (
+              <GlowDot
+                id={`${id}-dl`}
+                cx={x(times[latTip]!)}
+                cy={yLat(lat[latTip]!)}
+                color={ACCENT}
+                pulse
+              />
+            )}
+            {riskTip >= 0 && (
+              <GlowDot
+                id={`${id}-dr`}
+                cx={x(times[riskTip]!)}
+                cy={yRisk(risk[riskTip]!)}
+                color={RISK}
+                size={0.7}
               />
             )}
           </g>
@@ -463,19 +548,22 @@ export function NetworkTimeline({ points, windowMs = 120_000 }: TimelineProps) {
             {
               label: 'Latency',
               value: h.latencyMs === null ? '—' : `${Math.round(h.latencyMs)} ms`,
-              color: 'var(--color-accent)',
+              color: ACCENT,
             },
             {
               label: 'Risk',
               value: h.risk === null ? 'n/a' : `${Math.round(h.risk * 100)}%`,
-              color: 'var(--color-risk)',
+              color: RISK,
               dashed: true,
             },
           ]}
         />
       )}
       {visible.length === 0 && (
-        <p className="absolute inset-0 grid place-items-center text-sm text-faint">
+        <p
+          className="absolute inset-0 grid place-items-center text-sm"
+          style={{ color: LABEL_FILL }}
+        >
           Waiting for the first samples…
         </p>
       )}
