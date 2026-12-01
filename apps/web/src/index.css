@@ -1,15 +1,25 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import '@fontsource-variable/bricolage-grotesque';
 
+/*
+ * WebPulse design tokens: an instrument panel at night.
+ * Neutral graphite surfaces so the six network-mode colours are the only loud thing on screen;
+ * one periwinkle "signal" accent for interaction. All text tokens are >= 4.5:1 on every surface.
+ */
 @theme {
-  --color-bg: #0b1220;
-  --color-surface: #101a2c;
-  --color-surface-2: #15223a;
-  --color-line: #22324e;
-  --color-ink: #e6edf7;
-  --color-muted: #93a4bd;
-  /* >= 4.5:1 on bg, surface and surface-2 (WCAG AA body text). */
-  --color-faint: #8090a8;
-  --color-accent: #22d3ee;
+  --color-bg: #08090e;
+  --color-surface: #0e1017;
+  --color-surface-2: #151821;
+  --color-surface-3: #1c202b;
+  --color-line: #222634;
+  --color-line-strong: #2e3344;
+  --color-ink: #eceef4;
+  --color-muted: #a3a8ba;
+  --color-faint: #8b90a4;
+  --color-accent: #8ea2ff;
+  --color-accent-ink: #0b0e1c;
 
   --color-mode-healthy: #34d399;
   --color-mode-stable: #38bdf8;
@@ -17,57 +27,236 @@
   --color-mode-critical: #fb7185;
   --color-mode-offline: #f43f5e;
   --color-mode-recovering: #a78bfa;
+  --color-risk: #f472b6;
 
-  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-display: 'Bricolage Grotesque Variable', 'Geist Variable', ui-sans-serif, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-rise: rise 0.5s var(--ease-out-expo) both;
+  --animate-pulse-dot: pulse-dot 2s ease-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pulse-dot {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 55%, transparent);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 6px transparent;
+    }
+  }
 }
 
 @layer base {
-  html {
+  :root {
+    /* Set live by the shell from the current network mode. */
+    --mode: var(--color-mode-stable);
     color-scheme: dark;
   }
+  html {
+    background: var(--color-bg);
+  }
   body {
-    @apply bg-bg text-ink font-sans antialiased;
+    @apply bg-bg font-sans text-ink antialiased;
     min-width: 320px;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 35%, transparent);
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+    border-radius: 6px;
   }
-  input,
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  input:not([type='checkbox'], [type='radio'], [type='range']),
   textarea,
   select {
-    @apply bg-bg border border-line rounded-md px-2.5 py-1.5 text-sm text-ink;
+    @apply rounded-lg border border-line bg-bg/60 px-3 py-2 text-sm text-ink transition-colors;
+    @apply hover:border-line-strong focus:border-accent/70 focus:outline-none;
+    @apply focus:ring-3 focus:ring-accent/15;
+  }
+  select {
+    @apply cursor-pointer pr-8;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23a3a8ba' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
   }
   input::placeholder,
   textarea::placeholder {
     @apply text-faint;
   }
+  input[type='checkbox'] {
+    @apply h-4 w-4 cursor-pointer rounded accent-[var(--color-accent)];
+  }
+  input[type='range'] {
+    @apply w-full cursor-pointer accent-[var(--color-accent)];
+  }
+  button {
+    cursor: pointer;
+  }
+  code {
+    @apply rounded bg-surface-3 px-1.5 py-0.5 font-mono text-[0.85em];
+  }
 }
 
 @layer components {
+  /* Card: hairline border, faint top-lit gradient, cursor spotlight (see Card in ui.tsx). */
   .card {
-    @apply bg-surface border border-line rounded-lg p-4;
+    @apply relative isolate min-w-0 rounded-2xl border border-line p-5;
+    background:
+      radial-gradient(
+        420px circle at var(--spot-x, 50%) var(--spot-y, -40%),
+        color-mix(in oklab, var(--color-accent) 7%, transparent),
+        transparent 60%
+      ),
+      linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--color-surface-2) 80%, transparent),
+        var(--color-surface)
+      );
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.04),
+      0 1px 2px rgb(0 0 0 / 0.4);
+    transition: border-color 0.2s;
+  }
+  .card:hover {
+    @apply border-line-strong;
   }
   .card-title {
-    @apply text-xs font-semibold uppercase tracking-wider text-muted;
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted;
   }
+  .eyebrow {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-faint;
+  }
+  .display {
+    font-family: var(--font-display);
+    font-variation-settings: 'wdth' 90;
+    letter-spacing: -0.03em;
+  }
+
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-surface-2 px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-9 select-none items-center justify-center gap-2 rounded-lg border border-line bg-surface-2 px-3.5 py-1.5 text-sm font-medium text-ink;
+    @apply transition-[background-color,border-color,transform,box-shadow] duration-150;
+    @apply hover:border-line-strong hover:bg-surface-3 active:scale-[0.98];
+    @apply disabled:pointer-events-none disabled:opacity-45;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
   }
   .btn-primary {
-    @apply border-accent/70 bg-accent/15 text-accent hover:bg-accent/25;
+    @apply border-transparent bg-accent text-accent-ink hover:bg-[#a3b3ff] hover:border-transparent;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      0 0 0 1px color-mix(in oklab, var(--color-accent) 60%, transparent),
+      0 6px 20px -6px color-mix(in oklab, var(--color-accent) 60%, transparent);
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent shadow-none hover:bg-surface-3;
+  }
+  .btn-danger {
+    @apply border-mode-critical/40 bg-mode-critical/10 text-mode-critical hover:border-mode-critical/70 hover:bg-mode-critical/15;
   }
   .btn-sm {
-    @apply px-2 py-1 text-xs;
+    @apply min-h-8 gap-1.5 rounded-md px-2.5 py-1 text-xs;
+  }
+  .btn[aria-pressed='true']:not(.btn-primary) {
+    @apply border-accent/60 bg-accent/12 text-ink;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4;
   }
   .num {
     @apply font-mono tabular-nums;
+    font-feature-settings: 'zero', 'tnum';
+  }
+  .kbd {
+    @apply rounded border border-line bg-surface-3 px-1.5 font-mono text-[10px] text-muted;
+  }
+
+  .data-table {
+    @apply w-full text-left text-sm;
+  }
+  .data-table thead th {
+    @apply border-b border-line pb-2 pr-3 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-faint;
+  }
+  .data-table tbody td {
+    @apply py-2 pr-3 align-middle;
+  }
+  .data-table tbody tr {
+    @apply border-b border-line/60 transition-colors last:border-0 hover:bg-white/[0.02];
+  }
+
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+}
+
+@layer utilities {
+  .bg-dots {
+    background-image: radial-gradient(rgb(255 255 255 / 0.055) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .text-mode {
+    color: var(--mode);
+  }
+  .stagger > * {
+    animation: var(--animate-rise);
+  }
+  .stagger > *:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .stagger > *:nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .stagger > *:nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .stagger > *:nth-child(5) {
+    animation-delay: 160ms;
+  }
+  .stagger > *:nth-child(n + 6) {
+    animation-delay: 200ms;
+  }
+}
+
+/* The heartbeat trace in the header: one beat per tile, scrolled at a rate set by the mode. */
+.pulse-track {
+  animation: pulse-scroll var(--beat, 2.4s) linear infinite;
+}
+@keyframes pulse-scroll {
+  from {
+    mask-position: 0 0;
+    -webkit-mask-position: 0 0;
+  }
+  to {
+    mask-position: -120px 0;
+    -webkit-mask-position: -120px 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     transition: none !important;
     animation: none !important;
   }

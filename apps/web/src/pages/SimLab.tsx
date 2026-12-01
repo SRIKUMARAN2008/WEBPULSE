@@ -1,8 +1,35 @@
 import type { SimProfile } from '@webpulse/core';
+import {
+  Activity,
+  CirclePlay,
+  Gauge,
+  Hourglass,
+  Play,
+  Power,
+  RotateCcw,
+  ScrollText,
+  Shuffle,
+  SlidersHorizontal,
+  Snail,
+  Square,
+  Unplug,
+  Waves,
+  Workflow,
+  type LucideIcon,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { NetworkTimeline, TimelineLegend } from '../components/charts';
 import { EventList } from '../components/panels';
-import { Card, fmtMs, fmtPct, ModeBadge, SimBadge, Stat } from '../components/ui';
+import {
+  Card,
+  fmtMs,
+  fmtPct,
+  ModeBadge,
+  PageHeader,
+  ProgressBar,
+  SimBadge,
+  Stat,
+} from '../components/ui';
 import {
   applyPreset,
   applyProfile,
@@ -17,13 +44,13 @@ import {
 } from '../lib/sim';
 import { useApp } from '../stores/app';
 
-const PRESET_LABEL: Record<string, string> = {
-  normal: 'Normal',
-  'increased-latency': 'Increased latency',
-  'high-latency': 'High latency',
-  'random-failures': 'Random failures',
-  intermittent: 'Intermittent',
-  disconnect: 'Disconnect',
+const PRESETS: Record<string, { label: string; icon: LucideIcon }> = {
+  normal: { label: 'Normal', icon: Activity },
+  'increased-latency': { label: 'Increased latency', icon: Hourglass },
+  'high-latency': { label: 'High latency', icon: Snail },
+  'random-failures': { label: 'Random failures', icon: Shuffle },
+  intermittent: { label: 'Intermittent', icon: Waves },
+  disconnect: { label: 'Disconnect', icon: Unplug },
 };
 
 function Slider(props: {
@@ -43,7 +70,7 @@ function Slider(props: {
       </span>
       <input
         type="range"
-        className="mt-1 w-full border-0 bg-transparent p-0 accent-[var(--color-accent)]"
+        className="mt-2"
         min={props.min}
         max={props.max}
         step={props.step}
@@ -52,6 +79,13 @@ function Slider(props: {
       />
     </label>
   );
+}
+
+function phaseTone(p: SimInfo['scenarios'][number]['phases'][number]): string {
+  if (p.from.offline) return 'bg-mode-offline';
+  if (p.to || p.from.failureRate > 0) return 'bg-mode-degraded';
+  if (p.from.latencyMs > 500) return 'bg-mode-critical';
+  return 'bg-mode-healthy';
 }
 
 export default function SimLab() {
@@ -106,222 +140,268 @@ export default function SimLab() {
     };
   }, [sessionId]);
 
+  const header = (
+    <PageHeader
+      eyebrow="Lab · fault injection"
+      title="Simulation Lab"
+      description="Break the network on purpose and watch WebPulse predict, adapt and recover. Faults are injected by the server into this tab's requests only."
+      actions={sessionId ? <SimBadge /> : null}
+    />
+  );
+
   if (info && !info.enabled) {
     return (
-      <Card title="Simulation Lab">
-        <p className="text-sm text-muted">
-          Simulation is disabled on this server. Start it with{' '}
-          <code className="num">SIMULATION_ENABLED=true</code> to inject faults. You can still test
-          real offline behaviour with DevTools → Network → Offline.
-        </p>
-      </Card>
+      <>
+        {header}
+        <Card title="Simulation disabled" icon={Power}>
+          <p className="text-sm text-muted">
+            Simulation is disabled on this server. Start it with{' '}
+            <code>SIMULATION_ENABLED=true</code> to inject faults. You can still test real offline
+            behaviour with DevTools → Network → Offline.
+          </p>
+        </Card>
+      </>
     );
   }
 
   const running = view?.scenario && !view.scenario.done ? view.scenario : null;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <Card title="Session" aside={sessionId ? <SimBadge /> : null}>
-        <p className="text-sm text-muted">
-          The server injects real faults (latency, HTTP 503s, hangs, dropped connections) into this
-          tab's requests only. Other tabs and devices are unaffected.
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {sessionId ? (
-            <>
-              <button className="btn" onClick={() => act(resetSim)}>
-                Reset to normal
-              </button>
-              <button className="btn" onClick={() => act(stopSimSession)}>
-                Stop simulating
-              </button>
-            </>
-          ) : (
-            <button className="btn btn-primary" onClick={() => act(() => startSimSession(seed))}>
-              Simulate this tab
-            </button>
-          )}
-        </div>
-        {view && (
-          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-            <Stat
-              label="Injected latency"
-              value={fmtMs(view.profile.latencyMs)}
-              hint={`± ${fmtMs(view.profile.jitterMs)}`}
-            />
-            <Stat
-              label="503 / hang"
-              value={`${fmtPct(view.profile.failureRate)} / ${fmtPct(view.profile.timeoutRate)}`}
-            />
-            <Stat label="Connection" value={view.profile.offline ? 'dropped' : 'up'} />
-            <Stat
-              label="Requests"
-              value={view.stats.requests}
-              hint={`${view.stats.failures} 503 · ${view.stats.timeouts} hung · ${view.stats.disconnects} dropped`}
-            />
-          </dl>
-        )}
-        {error && (
-          <p className="mt-3 text-sm text-mode-critical" role="alert">
-            {error}
-          </p>
-        )}
-      </Card>
-
-      <Card title="Presets">
-        <div className="grid grid-cols-2 gap-2">
-          {Object.keys(info?.presets ?? {}).map((name) => (
-            <button
-              key={name}
-              className={`btn ${view?.presetName === name ? 'btn-primary' : ''}`}
-              disabled={!sessionId}
-              aria-pressed={view?.presetName === name}
-              onClick={() => act(() => applyPreset(name))}
-            >
-              {PRESET_LABEL[name] ?? name}
-            </button>
-          ))}
-        </div>
-        {!sessionId && (
-          <p className="mt-2 text-xs text-faint">Start simulating this tab to use presets.</p>
-        )}
-        <div className="mt-4 space-y-3 border-t border-line pt-3">
-          <div className="card-title">Custom</div>
-          <Slider
-            label="Latency"
-            value={custom.latencyMs}
-            min={0}
-            max={5000}
-            step={50}
-            format={fmtMs}
-            onChange={(v) => setCustom({ ...custom, latencyMs: v })}
-          />
-          <Slider
-            label="Jitter"
-            value={custom.jitterMs}
-            min={0}
-            max={2000}
-            step={25}
-            format={fmtMs}
-            onChange={(v) => setCustom({ ...custom, jitterMs: v })}
-          />
-          <Slider
-            label="Failure probability (503)"
-            value={custom.failureRate}
-            min={0}
-            max={1}
-            step={0.05}
-            format={fmtPct}
-            onChange={(v) => setCustom({ ...custom, failureRate: v })}
-          />
-          <Slider
-            label="Timeout probability"
-            value={custom.timeoutRate}
-            min={0}
-            max={1}
-            step={0.05}
-            format={fmtPct}
-            onChange={(v) => setCustom({ ...custom, timeoutRate: v })}
-          />
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={custom.offline}
-              onChange={(e) => setCustom({ ...custom, offline: e.target.checked })}
-            />
-            Drop all connections
-          </label>
-          <button
-            className="btn w-full"
-            disabled={!sessionId}
-            onClick={() => act(() => applyProfile(custom))}
+    <>
+      {header}
+      <div className="stagger grid gap-4 lg:grid-cols-3">
+        <Card title="Session" icon={Power}>
+          <div
+            className={`flex items-center gap-3 rounded-xl border p-3 ${sessionId ? 'border-mode-degraded/35 bg-mode-degraded/[0.07]' : 'border-line bg-bg/40'}`}
           >
-            Apply custom conditions
-          </button>
-        </div>
-      </Card>
-
-      <Card title="Scripted scenarios">
-        <label className="flex items-center gap-2 text-sm text-muted">
-          Seed
-          <input
-            type="number"
-            className="num w-28"
-            min={0}
-            value={seed}
-            onChange={(e) => setSeed(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
-          />
-        </label>
-        <ul className="mt-3 space-y-3">
-          {info?.scenarios.map((s) => {
-            const total = s.phases.reduce((a, p) => a + p.durationMs, 0);
-            return (
-              <li key={s.name} className="rounded-md border border-line p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium">{s.name}</span>
-                  <button
-                    className="btn btn-sm"
-                    disabled={!sessionId}
-                    onClick={() => act(() => runScenario(s.name, seed))}
-                  >
-                    Run
-                  </button>
-                </div>
-                <p className="mt-1 text-xs text-muted">{s.description}</p>
-                <div className="mt-2 flex h-2 overflow-hidden rounded" aria-hidden>
-                  {s.phases.map((p, i) => (
-                    <span
-                      key={i}
-                      title={`${p.name} ${p.durationMs / 1000}s`}
-                      style={{ width: `${(p.durationMs / total) * 100}%` }}
-                      className={
-                        p.from.offline
-                          ? 'bg-mode-offline'
-                          : p.to || p.from.failureRate > 0
-                            ? 'bg-mode-degraded'
-                            : p.from.latencyMs > 500
-                              ? 'bg-mode-critical'
-                              : 'bg-mode-healthy'
-                      }
-                    />
-                  ))}
-                </div>
-                <p className="mt-1 text-xs text-faint">
-                  {s.phases.map((p) => `${p.name} ${p.durationMs / 1000}s`).join(' → ')}
-                </p>
-              </li>
-            );
-          })}
-        </ul>
-        {running && (
-          <div className="mt-3 text-sm" role="status">
-            Running <b>{running.name}</b>: phase <b>{running.phaseName}</b>,{' '}
-            {Math.round(running.elapsedMs / 1000)} / {running.durationMs / 1000} s
-            <div className="mt-1 h-1.5 rounded bg-line">
-              <div
-                className="h-1.5 rounded bg-accent"
-                style={{
-                  width: `${Math.min(100, (running.elapsedMs / running.durationMs) * 100)}%`,
-                }}
-              />
+            <span
+              className={`h-2.5 w-2.5 shrink-0 rounded-full ${sessionId ? 'animate-pulse-dot bg-mode-degraded text-mode-degraded' : 'bg-faint'}`}
+              aria-hidden
+            />
+            <div className="min-w-0 text-sm">
+              <div className="font-medium">
+                {sessionId ? 'Simulating this tab' : 'Not simulating'}
+              </div>
+              <div className="text-xs text-muted">
+                {sessionId
+                  ? `preset: ${view?.presetName ?? 'custom'}`
+                  : 'Other tabs and devices are never affected.'}
+              </div>
             </div>
           </div>
-        )}
-      </Card>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {sessionId ? (
+              <>
+                <button className="btn" onClick={() => act(resetSim)}>
+                  <RotateCcw className="h-4 w-4" aria-hidden />
+                  Reset to normal
+                </button>
+                <button className="btn btn-danger" onClick={() => act(stopSimSession)}>
+                  <Square className="h-3.5 w-3.5" aria-hidden />
+                  Stop simulating
+                </button>
+              </>
+            ) : (
+              <button
+                className="btn btn-primary w-full"
+                onClick={() => act(() => startSimSession(seed))}
+              >
+                <CirclePlay className="h-4 w-4" aria-hidden />
+                Simulate this tab
+              </button>
+            )}
+          </div>
+          {view && (
+            <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 text-sm">
+              <Stat
+                label="Injected latency"
+                value={fmtMs(view.profile.latencyMs)}
+                hint={`± ${fmtMs(view.profile.jitterMs)}`}
+              />
+              <Stat
+                label="503 / hang"
+                value={`${fmtPct(view.profile.failureRate)} / ${fmtPct(view.profile.timeoutRate)}`}
+              />
+              <Stat
+                label="Connection"
+                value={view.profile.offline ? 'dropped' : 'up'}
+                tone={view.profile.offline ? 'text-mode-offline' : 'text-mode-healthy'}
+              />
+              <Stat
+                label="Requests"
+                value={view.stats.requests}
+                hint={`${view.stats.failures} 503 · ${view.stats.timeouts} hung · ${view.stats.disconnects} dropped`}
+              />
+            </dl>
+          )}
+          {error && (
+            <p
+              className="mt-3 rounded-lg border border-mode-critical/30 bg-mode-critical/10 px-3 py-2 text-sm text-mode-critical"
+              role="alert"
+            >
+              {error}
+            </p>
+          )}
+        </Card>
 
-      <Card
-        title="What WebPulse sees"
-        className="lg:col-span-2"
-        aside={evaluation ? <ModeBadge mode={evaluation.mode} /> : null}
-      >
-        <NetworkTimeline points={history} />
-        <TimelineLegend />
-      </Card>
+        <Card title="Presets" icon={Gauge}>
+          <div className="grid grid-cols-2 gap-2">
+            {Object.keys(info?.presets ?? {}).map((name) => {
+              const preset = PRESETS[name];
+              const Icon = preset?.icon ?? SlidersHorizontal;
+              const active = view?.presetName === name;
+              return (
+                <button
+                  key={name}
+                  className={`btn h-auto flex-col items-start gap-2 py-2.5 text-left ${active ? 'btn-primary' : ''}`}
+                  disabled={!sessionId}
+                  aria-pressed={active}
+                  onClick={() => act(() => applyPreset(name))}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                  {preset?.label ?? name}
+                </button>
+              );
+            })}
+          </div>
+          {!sessionId && (
+            <p className="mt-2 text-xs text-faint">Start simulating this tab to use presets.</p>
+          )}
+          <div className="mt-5 space-y-4 border-t border-line pt-4">
+            <div className="card-title">Custom</div>
+            <Slider
+              label="Latency"
+              value={custom.latencyMs}
+              min={0}
+              max={5000}
+              step={50}
+              format={fmtMs}
+              onChange={(v) => setCustom({ ...custom, latencyMs: v })}
+            />
+            <Slider
+              label="Jitter"
+              value={custom.jitterMs}
+              min={0}
+              max={2000}
+              step={25}
+              format={fmtMs}
+              onChange={(v) => setCustom({ ...custom, jitterMs: v })}
+            />
+            <Slider
+              label="Failure probability (503)"
+              value={custom.failureRate}
+              min={0}
+              max={1}
+              step={0.05}
+              format={fmtPct}
+              onChange={(v) => setCustom({ ...custom, failureRate: v })}
+            />
+            <Slider
+              label="Timeout probability"
+              value={custom.timeoutRate}
+              min={0}
+              max={1}
+              step={0.05}
+              format={fmtPct}
+              onChange={(v) => setCustom({ ...custom, timeoutRate: v })}
+            />
+            <label className="flex items-center gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                checked={custom.offline}
+                onChange={(e) => setCustom({ ...custom, offline: e.target.checked })}
+              />
+              Drop all connections
+            </label>
+            <button
+              className="btn w-full"
+              disabled={!sessionId}
+              onClick={() => act(() => applyProfile(custom))}
+            >
+              Apply custom conditions
+            </button>
+          </div>
+        </Card>
 
-      <Card title="Predictions & adaptations">
-        <EventList limit={60} kinds={['transition', 'adaptation', 'prefetch', 'sync', 'warning']} />
-      </Card>
-    </div>
+        <Card title="Scripted scenarios" icon={Workflow}>
+          <label className="flex items-center gap-3 text-sm text-muted">
+            Seed
+            <input
+              type="number"
+              className="num w-28"
+              min={0}
+              value={seed}
+              onChange={(e) => setSeed(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+            />
+          </label>
+          <ul className="mt-4 space-y-3">
+            {info?.scenarios.map((s) => {
+              const total = s.phases.reduce((a, p) => a + p.durationMs, 0);
+              const isRunning = running?.name === s.name;
+              return (
+                <li
+                  key={s.name}
+                  className={`rounded-xl border p-3.5 transition-colors ${isRunning ? 'border-accent/50 bg-accent/[0.05]' : 'border-line bg-bg/40'}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium">{s.name}</span>
+                    <button
+                      className="btn btn-sm"
+                      disabled={!sessionId}
+                      onClick={() => act(() => runScenario(s.name, seed))}
+                    >
+                      <Play className="h-3 w-3" aria-hidden />
+                      Run
+                    </button>
+                  </div>
+                  <p className="mt-1 text-xs text-muted">{s.description}</p>
+                  <div className="mt-3 flex h-1.5 gap-0.5" aria-hidden>
+                    {s.phases.map((p, i) => (
+                      <span
+                        key={i}
+                        title={`${p.name} ${p.durationMs / 1000}s`}
+                        style={{ width: `${(p.durationMs / total) * 100}%` }}
+                        className={`rounded-full ${phaseTone(p)}`}
+                      />
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[11px] text-faint">
+                    {s.phases.map((p) => `${p.name} ${p.durationMs / 1000}s`).join(' → ')}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+          {running && (
+            <div className="mt-4 space-y-2 text-sm" role="status">
+              <p>
+                Running <b>{running.name}</b>: phase <b>{running.phaseName}</b>,{' '}
+                <span className="num">
+                  {Math.round(running.elapsedMs / 1000)} / {running.durationMs / 1000} s
+                </span>
+              </p>
+              <ProgressBar value={running.elapsedMs / running.durationMs} />
+            </div>
+          )}
+        </Card>
+
+        <Card
+          title="What WebPulse sees"
+          icon={Activity}
+          className="lg:col-span-2"
+          aside={evaluation ? <ModeBadge mode={evaluation.mode} /> : null}
+        >
+          <NetworkTimeline points={history} />
+          <TimelineLegend />
+        </Card>
+
+        <Card title="Predictions & adaptations" icon={ScrollText}>
+          <EventList
+            limit={60}
+            kinds={['transition', 'adaptation', 'prefetch', 'sync', 'warning']}
+          />
+        </Card>
+      </div>
+    </>
   );
 }

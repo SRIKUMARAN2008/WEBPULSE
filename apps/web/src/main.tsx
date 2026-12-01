@@ -17,7 +17,31 @@ const Benchmark = lazy(() => import('./pages/Benchmark'));
 const Settings = lazy(() => import('./pages/Settings'));
 
 function NotFound() {
-  return <p className="text-muted">Page not found.</p>;
+  return (
+    <div className="grid min-h-[50vh] place-items-center text-center">
+      <div>
+        <p className="eyebrow">404 · no signal</p>
+        <h1 className="display mt-2 text-4xl font-semibold">Page not found.</h1>
+        <p className="mt-2 text-sm text-muted">This route doesn&apos;t exist.</p>
+        <a href="/" className="btn mt-5">
+          Back to overview
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function Loading() {
+  return (
+    <div className="space-y-4" aria-busy="true">
+      <div className="h-10 w-56 animate-pulse rounded-lg bg-surface-2" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="card h-64 animate-pulse" />
+        <div className="card h-64 animate-pulse" />
+      </div>
+      <span className="sr-only">Loading…</span>
+    </div>
+  );
 }
 
 registerServiceWorker();
@@ -29,7 +53,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Shell>
-        <Suspense fallback={<p className="text-muted">Loading…</p>}>
+        <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/" element={<Overview />} />
             <Route path="/workspace" element={<Workspace />} />

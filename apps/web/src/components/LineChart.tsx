@@ -1,5 +1,6 @@
 import type { NetworkMode } from '@webpulse/core';
-import { MODE_HEX } from './ui';
+import { useId } from 'react';
+import { areaPath, ChartTooltip, linePath, ModeBand, useChartHover } from './charts';
 
 export interface Series {
   label: string;
@@ -19,10 +20,14 @@ interface Props {
   height?: number;
 }
 
-/** Lightweight multi-series SVG line chart with an optional mode band underneath. */
-export function LineChart({ title, times, series, yMax, formatY, modes, height = 170 }: Props) {
+/**
+ * Lightweight multi-series SVG line chart: first series gets a soft area fill, an optional
+ * mode band sits under the plot, and a crosshair tooltip reads out every series.
+ */
+export function LineChart({ title, times, series, yMax, formatY, modes, height = 190 }: Props) {
+  const id = useId();
   const width = 640;
-  const pad = { l: 48, r: 12, t: 10, b: modes ? 22 : 12 };
+  const pad = { l: 46, r: 10, t: 10, b: modes ? 24 : 12 };
   const start = times[0] ?? 0;
   const end = times[times.length - 1] ?? 1;
   const span = Math.max(1, end - start);
@@ -31,82 +36,125 @@ export function LineChart({ title, times, series, yMax, formatY, modes, height =
     ...series.flatMap((s) => s.values.filter((v): v is number => v !== null)),
   );
   const top = yMax ?? Math.max(1, dataMax * 1.15);
-  const x = (t: number) => pad.l + ((t - start) / span) * (width - pad.l - pad.r);
-  const y = (v: number) => pad.t + (1 - Math.min(v, top) / top) * (height - pad.t - pad.b);
-
-  const path = (values: (number | null)[]) => {
-    let d = '';
-    let pen = false;
-    values.forEach((v, i) => {
-      if (v === null) {
-        pen = false;
-        return;
-      }
-      d += `${pen ? 'L' : 'M'}${x(times[i]!).toFixed(1)},${y(v).toFixed(1)}`;
-      pen = true;
-    });
-    return d;
-  };
-
-  const step = times.length > 1 ? (width - pad.l - pad.r) / (times.length - 1) : 0;
+  const plotW = width - pad.l - pad.r;
+  const base = height - pad.b;
+  const x = (t: number) => pad.l + ((t - start) / span) * plotW;
+  const y = (v: number) => pad.t + (1 - Math.min(v, top) / top) * (base - pad.t);
+  const step = times.length > 1 ? plotW / (times.length - 1) : 0;
   const ticks = [0, 0.5, 1].map((f) => top * f);
+
+  const hover = useChartHover(times, (vx) => start + ((vx - pad.l) / plotW) * span, width);
+  const i = hover.idx;
 
   return (
     <figure>
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className="h-auto w-full"
-        role="img"
-        aria-label={title}
-      >
-        {ticks.map((v) => (
-          <g key={v}>
-            <line
-              x1={pad.l}
-              x2={width - pad.r}
-              y1={y(v)}
-              y2={y(v)}
-              stroke="var(--color-line)"
-              strokeDasharray="2 4"
+      <div className="relative">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-auto w-full touch-none select-none"
+          role="img"
+          aria-label={title}
+          onPointerMove={hover.onPointerMove}
+          onPointerLeave={hover.onPointerLeave}
+        >
+          <defs>
+            <linearGradient id={`${id}-fill`} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor={series[0]?.color} stopOpacity="0.22" />
+              <stop offset="1" stopColor={series[0]?.color} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {ticks.map((v) => (
+            <g key={v}>
+              <line
+                x1={pad.l}
+                x2={width - pad.r}
+                y1={y(v)}
+                y2={y(v)}
+                stroke="var(--color-line)"
+                strokeDasharray="2 5"
+              />
+              <text
+                x={pad.l - 8}
+                y={y(v) + 3}
+                textAnchor="end"
+                fontSize="10"
+                className="num fill-faint"
+              >
+                {formatY(v)}
+              </text>
+            </g>
+          ))}
+          {modes && <ModeBand times={times} modes={modes} x={x} y={base + 10} step={step} />}
+          {series[0] && (
+            <path d={areaPath(times, series[0].values, x, y, base)} fill={`url(#${id}-fill)`} />
+          )}
+          {series.map((s) => (
+            <path
+              key={s.label}
+              d={linePath(times, s.values, x, y)}
+              fill="none"
+              stroke={s.color}
+              strokeWidth={s.dashed ? 1.75 : 2}
+              strokeLinejoin="round"
+              strokeDasharray={s.dashed ? '4 3' : undefined}
             />
-            <text
-              x={pad.l - 6}
-              y={y(v) + 3}
-              textAnchor="end"
-              fontSize="10"
-              className="num fill-faint"
-            >
-              {formatY(v)}
-            </text>
-          </g>
-        ))}
-        {modes?.map((m, i) => (
-          <rect
-            key={i}
-            x={x(times[i]!)}
-            y={height - pad.b + 8}
-            width={Math.max(step, 1) + 0.5}
-            height={6}
-            fill={MODE_HEX[m]}
+          ))}
+          {i !== null && times[i] !== undefined && (
+            <g>
+              <line
+                x1={x(times[i])}
+                x2={x(times[i])}
+                y1={pad.t}
+                y2={base}
+                stroke="var(--color-muted)"
+                strokeOpacity="0.5"
+              />
+              {series.map((s) => {
+                const v = s.values[i];
+                return v === null || v === undefined ? null : (
+                  <circle
+                    key={s.label}
+                    cx={x(times[i]!)}
+                    cy={y(v)}
+                    r="4"
+                    fill={s.color}
+                    stroke="var(--color-surface)"
+                    strokeWidth="2"
+                  />
+                );
+              })}
+            </g>
+          )}
+        </svg>
+        {i !== null && times[i] !== undefined && (
+          <ChartTooltip
+            leftPct={(x(times[i]) / width) * 100}
+            time={times[i]}
+            mode={modes?.[i]}
+            rows={series.map((s) => {
+              const v = s.values[i];
+              return {
+                label: s.label,
+                color: s.color,
+                dashed: s.dashed,
+                value: v === null || v === undefined ? '—' : formatY(v),
+              };
+            })}
           />
-        ))}
-        {series.map((s) => (
-          <path
-            key={s.label}
-            d={path(s.values)}
-            fill="none"
-            stroke={s.color}
-            strokeWidth={s.dashed ? 1.5 : 2}
-            strokeDasharray={s.dashed ? '4 3' : undefined}
-          />
-        ))}
-      </svg>
-      <figcaption className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+        )}
+        {times.length === 0 && (
+          <p className="absolute inset-0 grid place-items-center text-sm text-faint">
+            No data yet.
+          </p>
+        )}
+      </div>
+      <figcaption className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted">
         {series.map((s) => (
           <span key={s.label} className="flex items-center gap-1.5">
             <span
               className="inline-block h-0 w-4 border-t-2"
               style={{ borderColor: s.color, borderStyle: s.dashed ? 'dashed' : 'solid' }}
+              aria-hidden
             />
             {s.label}
           </span>
