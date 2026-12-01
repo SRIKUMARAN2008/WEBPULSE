@@ -22,3 +22,5 @@ dev-dist/
 .neon
 # Vercel build output and local link
 .vercel/
+# Private prep notes (registration ID, payment details)
+READINESS_CHECKLIST.md

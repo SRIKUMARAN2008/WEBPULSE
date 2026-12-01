@@ -43,13 +43,33 @@ the specs against an already-running server instead, e.g. one backed by Neon.
 
 ## Deploy
 
-One Node service serves the API and the built app. [`render.yaml`](render.yaml) is a Render
-Blueprint (build `npm ci --include=dev && npm run build`, start `npm start`, health check
-`/api/health`). The database is Neon Postgres (project linked in `neon.ts`): set
-`DATABASE_URL` to the pooled (`-pooler`) connection string for app traffic and
-`DATABASE_URL_UNPOOLED` to the direct one, which is used only for migrations on start (retried
-with backoff if the database is briefly unreachable). Without `DATABASE_URL` the server uses
-PGlite on ephemeral disk, which is fine for a demo but loses data on restart.
+**Live demo: https://webpulse-eight.vercel.app** (Vercel, function region `sin1`, next to the
+Neon database in Singapore).
+
+The database is Neon Postgres (project linked in `neon.ts`): set `DATABASE_URL` to the pooled
+(`-pooler`) connection string for app traffic and `DATABASE_URL_UNPOOLED` to the direct one,
+which is used only for migrations (retried with backoff if the database is briefly unreachable).
+
+**Vercel (live).** [`scripts/build-vercel.mjs`](scripts/build-vercel.mjs) (`npm run build:vercel`)
+writes a [Build Output API](https://vercel.com/docs/build-output-api) bundle: the web app goes to
+Vercel's CDN, and the Express API is bundled with esbuild into one Node function
+([`apps/server/src/vercel.ts`](apps/server/src/vercel.ts)) that serves `/api/*`. The pool and
+migrations are set up once per function instance. Project settings: install
+`npm ci --include=dev`, build `node scripts/build-vercel.mjs`, default function region `sin1`,
+plus `SIMULATION_ENABLED=true`, `SIM_HANG_MS=15000`, `TRUST_PROXY=1`, `LOG_REQUESTS=false` and
+the two database URLs. Pushes to `main` deploy to production.
+
+Two differences from a long-running server: Sim Lab sessions live in the function instance's
+memory, so a fresh instance (rare at demo traffic) ends any running scenario and the Sim Lab
+reports the session as gone; and a simulated disconnect reaches the browser as an HTTP 500 rather
+than a dropped connection. The client treats both the same way (failed sample, op kept and
+retried). The first request after a quiet period pays a cold start of a few seconds.
+
+**Render (alternative).** [`render.yaml`](render.yaml) is a Render Blueprint for one long-running
+Node service that serves the API and the built app (build `npm ci --include=dev && npm run build`,
+start `npm start`, health check `/api/health`). Render asks for a card even on the free plan.
+Without `DATABASE_URL` the server uses PGlite on ephemeral disk, which is fine for a demo but
+loses data on restart.
 
 Locally, `neon env pull` writes both URLs to `.env.local` (gitignored), and `npm run dev:server`
 loads it, so local development talks to the linked Neon branch.
