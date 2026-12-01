@@ -1,5 +1,6 @@
 import { AlertTriangle, Check, Info, X, type LucideIcon } from 'lucide-react';
 import { create } from 'zustand';
+import { playSfx } from '../lib/sound';
 import { logEvent } from '../stores/app';
 
 export type ToastTone = 'success' | 'info' | 'warning';
@@ -30,6 +31,7 @@ function dismiss(id: number): void {
 /** Short feedback for something the user just did. Not for background events (those go to the event log). */
 export function toast(title: string, opts: { tone?: ToastTone; body?: string } = {}): void {
   const id = ++nextId;
+  playSfx(opts.tone ?? 'success');
   useToasts.setState((s) => ({
     toasts: [...s.toasts, { id, tone: opts.tone ?? 'success', title, body: opts.body }].slice(-MAX),
   }));

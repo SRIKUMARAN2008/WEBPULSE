@@ -10,6 +10,7 @@ import {
 } from '@webpulse/core';
 import { BookOpen, FlaskRound, Play, Radar, Square, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { Reveal } from '@/components/ui/scroll-reveal';
 import { Card, fmtPct, ModeBadge, PageHeader, ProgressBar } from '../components/ui';
 import { getSimInfo } from '../lib/sim';
 import { logEvent } from '../stores/app';
@@ -105,7 +106,7 @@ function Results({ r }: { r: BenchmarkResult }) {
   const p = s.prediction;
   const mism = (c: typeof b) => c.integrity.missing + c.integrity.wrongFields + c.integrity.extra;
   return (
-    <div className="stagger mt-4 grid gap-4 lg:grid-cols-2">
+    <Reveal className="mt-4 grid gap-4 lg:grid-cols-2">
       <Card
         title={`Results · ${r.scenario} · seed ${r.seed}`}
         icon={Trophy}
@@ -238,7 +239,7 @@ function Results({ r }: { r: BenchmarkResult }) {
           </ol>
         </div>
       </Card>
-    </div>
+    </Reveal>
   );
 }
 

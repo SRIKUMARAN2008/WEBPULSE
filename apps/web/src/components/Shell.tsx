@@ -4,17 +4,21 @@ import {
   ChartSpline,
   FlaskConical,
   Gauge,
+  Info,
   LayoutDashboard,
   ListTodo,
   Menu,
   Search,
   Settings2,
+  Volume2,
+  VolumeX,
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { setAnnouncer } from '../lib/runtime';
+import { playSfx, setMuted, useSound } from '../lib/sound';
 import { applyUpdate } from '../lib/sw-client';
 import { useApp } from '../stores/app';
 import { CommandPalette, MOD_KEY, useCommandPalette } from './CommandPalette';
@@ -49,7 +53,13 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { to: '/benchmark', label: 'Benchmark', icon: Gauge },
     ],
   },
-  { label: 'System', items: [{ to: '/settings', label: 'Settings', icon: Settings2 }] },
+  {
+    label: 'System',
+    items: [
+      { to: '/settings', label: 'Settings', icon: Settings2 },
+      { to: '/welcome', label: 'About WebPulse', icon: Info },
+    ],
+  },
 ];
 
 const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
@@ -191,7 +201,7 @@ function Banner() {
 
 /* ---------------------------------------------------------------- sidebar */
 
-function Brand() {
+export function Brand() {
   return (
     <div className="flex items-center gap-2.5">
       <span className="relative grid h-8 w-8 place-items-center rounded-lg border border-line-strong bg-surface-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]">
@@ -337,6 +347,61 @@ function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }
   );
 }
 
+/* ---------------------------------------------------------------- sound */
+
+const BAD_MODES = new Set<NetworkMode>(['CRITICAL', 'OFFLINE']);
+
+function SoundToggle() {
+  const muted = useSound((s) => s.muted);
+  return (
+    <button
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-surface/60 text-faint transition-colors hover:border-line-strong hover:text-muted"
+      onClick={() => {
+        if (!muted) playSfx('toggleOff');
+        setMuted(!muted);
+      }}
+      aria-pressed={!muted}
+      aria-label={muted ? 'Turn sound on' : 'Mute sound'}
+      title={muted ? 'Sound off' : 'Sound on'}
+    >
+      {muted ? (
+        <VolumeX className="h-4 w-4" aria-hidden />
+      ) : (
+        <Volume2 className="h-4 w-4" aria-hidden />
+      )}
+    </button>
+  );
+}
+
+/** Sound cues for navigation, the command palette, and network-mode changes. */
+function useShellSounds(pathname: string, mode: NetworkMode | undefined, paletteOpen: boolean) {
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    playSfx('nav');
+  }, [pathname]);
+
+  const prevPalette = useRef(paletteOpen);
+  useEffect(() => {
+    if (paletteOpen !== prevPalette.current) playSfx(paletteOpen ? 'open' : 'close');
+    prevPalette.current = paletteOpen;
+  }, [paletteOpen]);
+
+  const prevMode = useRef(mode);
+  useEffect(() => {
+    const prev = prevMode.current;
+    prevMode.current = mode;
+    if (!prev || !mode || prev === mode) return;
+    if (BAD_MODES.has(mode) && !BAD_MODES.has(prev)) playSfx('alert');
+    else if (mode === 'DEGRADED' && (prev === 'HEALTHY' || prev === 'STABLE')) playSfx('warning');
+    else if ((mode === 'HEALTHY' || mode === 'STABLE') && prev !== 'HEALTHY' && prev !== 'STABLE')
+      playSfx('recover');
+  }, [mode]);
+}
+
 /* ---------------------------------------------------------------- shell */
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -351,6 +416,7 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => setAnnouncer(setAnnouncement), []);
+  useShellSounds(pathname, mode, palette.open);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--mode', MODE_HEX[mode ?? 'STABLE']);
@@ -420,7 +486,8 @@ export function Shell({ children }: { children: ReactNode }) {
                 {MOD_KEY} K
               </kbd>
             </button>
-            <div className="md:ml-auto">
+            <div className="flex items-center gap-2 md:ml-auto">
+              <SoundToggle />
               <StatusPill />
             </div>
           </div>

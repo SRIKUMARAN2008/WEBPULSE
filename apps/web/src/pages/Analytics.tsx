@@ -10,7 +10,8 @@ import {
   TrendingUp,
   Waypoints,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { PeakChart } from '@/components/ui/peak-chart';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LineChart } from '../components/LineChart';
 import { EventList } from '../components/panels';
 import {
@@ -25,7 +26,105 @@ import {
   SimBadge,
 } from '../components/ui';
 import { engine } from '../lib/context';
-import { useApp } from '../stores/app';
+import { useApp, type HistoryPoint } from '../stores/app';
+
+const PEAK_WINDOWS: Record<string, number> = { '30 s': 30_000, '1 min': 60_000, '5 min': 300_000 };
+const PEAK_PERIODS = Object.keys(PEAK_WINDOWS);
+const PEAK_BUCKETS = 30;
+const PEAK_FONT = "'Geist Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif";
+
+/**
+ * Worst EWMA latency per time bucket over the window. Buckets are aligned to wall-clock time, so a
+ * new sample only moves the newest bucket and the line morphs once per bucket, not every second.
+ */
+function peakLatency(history: HistoryPoint[], windowMs: number) {
+  const size = windowMs / PEAK_BUCKETS;
+  const now = history.at(-1)?.t;
+  if (now === undefined) return null;
+  const firstKey = Math.floor(now / size) - PEAK_BUCKETS + 1;
+  const max: (number | null)[] = new Array<number | null>(PEAK_BUCKETS).fill(null);
+  let peak: { v: number; t: number } | null = null;
+  let sum = 0;
+  let n = 0;
+  for (const p of history) {
+    const k = Math.floor(p.t / size) - firstKey;
+    if (k < 0 || p.latencyMs === null) continue;
+    max[k] = Math.max(max[k] ?? -Infinity, p.latencyMs);
+    if (!peak || p.latencyMs > peak.v) peak = { v: p.latencyMs, t: p.t };
+    sum += p.latencyMs;
+    n++;
+  }
+  const start = max.findIndex((v) => v !== null);
+  if (!peak || start < 0) return null;
+  const data: number[] = [];
+  const labels: string[] = [];
+  let carry = 0;
+  for (let k = start; k < PEAK_BUCKETS; k++) {
+    // An offline stretch has no latency; hold the last value rather than drawing a false dip.
+    carry = max[k] ?? carry;
+    data.push(Math.round(carry));
+    labels.push(fmtTime((firstKey + k) * size));
+  }
+  return { data, labels, peak, avg: sum / n };
+}
+
+/** Width of the element, rounded so a window resize doesn't repaint the glow on every pixel. */
+function useWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      if (e) setWidth(Math.floor(e.contentRect.width / 10) * 10);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+function PeakLatency({ history }: { history: HistoryPoint[] }) {
+  const [period, setPeriod] = useState('5 min');
+  const [ref, boxWidth] = useWidth<HTMLDivElement>();
+  const stats = useMemo(() => peakLatency(history, PEAK_WINDOWS[period]!), [history, period]);
+  const mode = history.at(-1)?.mode;
+  const cardWidth = Math.max(240, Math.min(380, boxWidth - 40));
+
+  return (
+    <section
+      ref={ref}
+      aria-label="Peak latency"
+      className="relative isolate overflow-hidden rounded-2xl border border-line"
+      style={{ height: Math.round(cardWidth * (696 / 540)) + 40 }}
+    >
+      {boxWidth > 0 && (
+        <PeakChart
+          backdrop
+          width={cardWidth}
+          font={PEAK_FONT}
+          accent={mode ? MODE_HEX[mode] : '#8ea2ff'}
+          data={stats?.data ?? []}
+          labels={stats?.labels ?? []}
+          value={stats ? Math.round(stats.peak.v) : 0}
+          valueSuffix="ms"
+          trend="none"
+          title="Peak latency"
+          caption={
+            stats
+              ? `Worst at ${fmtTime(stats.peak.t)} · average ${fmtMs(stats.avg)}`
+              : 'Waiting for the first samples'
+          }
+          updatedText={mode ? `Live · ${MODE_STYLE[mode].label}` : 'Live'}
+          periods={PEAK_PERIODS}
+          period={period}
+          onPeriodChange={setPeriod}
+          formatValue={(v) => `${Math.round(v)} ms`}
+        />
+      )}
+    </section>
+  );
+}
 
 const pctFmt = (v: number) => `${Math.round(v * 100)}%`;
 const msFmt = (v: number) => `${Math.round(v)}`;
@@ -165,50 +264,55 @@ export default function Analytics() {
         />
         <Metric icon={GitBranch} label="Mode transitions" value={transitions} />
       </div>
+      <div className="stagger mb-4 grid gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
+        <PeakLatency history={history} />
+        <div className="grid min-w-0 gap-4">
+          <Card title="Latency (ms)" icon={ChartSpline}>
+            <LineChart
+              title="Latency over the last five minutes"
+              times={times}
+              modes={modes}
+              formatY={msFmt}
+              series={[
+                {
+                  label: 'EWMA',
+                  color: 'var(--color-accent)',
+                  values: history.map((p) => p.latencyMs),
+                },
+                {
+                  label: 'Median (10 s)',
+                  color: '#a3a8ba',
+                  dashed: true,
+                  values: history.map((p) => p.p50LatencyMs),
+                },
+              ]}
+            />
+          </Card>
+          <Card title="Failures (10 s window)" icon={CircleAlert}>
+            <LineChart
+              title="Failure and timeout rate over the last five minutes"
+              times={times}
+              modes={modes}
+              yMax={1}
+              formatY={pctFmt}
+              series={[
+                {
+                  label: 'Failure rate',
+                  color: '#fb7185',
+                  values: history.map((p) => p.failureRate),
+                },
+                {
+                  label: 'Timeout rate',
+                  color: '#fbbf24',
+                  dashed: true,
+                  values: history.map((p) => p.timeoutRate),
+                },
+              ]}
+            />
+          </Card>
+        </div>
+      </div>
       <div className="stagger grid gap-4 lg:grid-cols-2">
-        <Card title="Latency (ms)" icon={ChartSpline}>
-          <LineChart
-            title="Latency over the last five minutes"
-            times={times}
-            modes={modes}
-            formatY={msFmt}
-            series={[
-              {
-                label: 'EWMA',
-                color: 'var(--color-accent)',
-                values: history.map((p) => p.latencyMs),
-              },
-              {
-                label: 'Median (10 s)',
-                color: '#a3a8ba',
-                dashed: true,
-                values: history.map((p) => p.p50LatencyMs),
-              },
-            ]}
-          />
-        </Card>
-        <Card title="Failures (10 s window)" icon={CircleAlert}>
-          <LineChart
-            title="Failure and timeout rate over the last five minutes"
-            times={times}
-            modes={modes}
-            yMax={1}
-            formatY={pctFmt}
-            series={[
-              {
-                label: 'Failure rate',
-                color: '#fb7185',
-                values: history.map((p) => p.failureRate),
-              },
-              {
-                label: 'Timeout rate',
-                color: '#fbbf24',
-                dashed: true,
-                values: history.map((p) => p.timeoutRate),
-              },
-            ]}
-          />
-        </Card>
         <Card title="Prediction history" icon={Radar}>
           <LineChart
             title="Forecast risk and confidence over the last five minutes"

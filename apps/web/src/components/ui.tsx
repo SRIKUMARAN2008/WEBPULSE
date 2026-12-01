@@ -1,6 +1,12 @@
 import type { NetworkMode, RiskCategory } from '@webpulse/core';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import {
+  GlowBloom,
+  GlowStyles,
+  glowColorVars,
+  useGlowTracking,
+} from '@/components/ui/spotlight-card';
 
 export const MODE_STYLE: Record<
   NetworkMode,
@@ -87,6 +93,9 @@ export function ModeBadge({ mode, size = 'sm' }: { mode: NetworkMode; size?: 'sm
   );
 }
 
+/** Cards glow in the live network-mode colour, so the dashboard is graded by the current mode. */
+const GLOW_MODE = glowColorVars('mode');
+
 /** Moves the card's spotlight to the pointer. */
 function spotlight(e: PointerEvent<HTMLElement>) {
   const el = e.currentTarget;
@@ -110,8 +119,19 @@ export function Card({
   aside?: ReactNode;
   description?: ReactNode;
 }) {
+  const glowRef = useRef<HTMLElement>(null);
+  useGlowTracking(glowRef);
   return (
-    <section className={`card ${className}`} aria-label={title} onPointerMove={spotlight}>
+    <section
+      ref={glowRef}
+      data-glow
+      style={GLOW_MODE}
+      className={`card ${className}`}
+      aria-label={title}
+      onPointerMove={spotlight}
+    >
+      <GlowStyles />
+      <GlowBloom />
       {(title || aside) && (
         <div className="mb-4 flex min-h-7 items-center justify-between gap-3">
           {title && (

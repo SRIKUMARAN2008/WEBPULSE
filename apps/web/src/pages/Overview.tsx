@@ -25,6 +25,7 @@ import {
   SimBadge,
   Stat,
 } from '../components/ui';
+import { Reveal } from '@/components/ui/scroll-reveal';
 import { useApp } from '../stores/app';
 
 const FEATURE_LABEL: Record<string, string> = {
@@ -228,18 +229,19 @@ export default function Overview() {
           </Card>
         </div>
 
-        <Card
-          title="Recent events"
-          icon={ScrollText}
-          className="animate-rise xl:col-span-12"
-          aside={
-            <Link to="/analytics" className="btn btn-ghost btn-sm">
-              All analytics <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </Link>
-          }
-        >
-          <EventList limit={10} />
-        </Card>
+        <Reveal className="xl:col-span-12">
+          <Card
+            title="Recent events"
+            icon={ScrollText}
+            aside={
+              <Link to="/analytics" className="btn btn-ghost btn-sm">
+                All analytics <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            }
+          >
+            <EventList limit={10} />
+          </Card>
+        </Reveal>
       </div>
     </>
   );

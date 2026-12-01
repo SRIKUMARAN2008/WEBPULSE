@@ -35,7 +35,9 @@
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
-  --animate-rise: rise 0.5s var(--ease-out-expo) both;
+  /* `backwards`, not `both`: a filled end state leaves an identity transform behind, which makes
+     the card glow's `background-attachment: fixed` resolve against the card instead of the viewport. */
+  --animate-rise: rise 0.5s var(--ease-out-expo) backwards;
   --animate-pulse-dot: pulse-dot 2s ease-out infinite;
 
   @keyframes rise {

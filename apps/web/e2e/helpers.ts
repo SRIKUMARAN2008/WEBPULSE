@@ -49,4 +49,5 @@ export const ALL_PATHS = [
   '/sync',
   '/benchmark',
   '/settings',
+  '/welcome',
 ];
