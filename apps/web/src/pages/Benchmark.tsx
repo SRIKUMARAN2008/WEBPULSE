@@ -31,11 +31,14 @@ function loadLast(): BenchmarkResult | null {
 function Row({
   label,
   base,
+  queue,
   wp,
   better,
 }: {
   label: string;
   base: string;
+  /** Queue-only control column; omitted for results saved before the control existed. */
+  queue?: string;
   wp: string;
   better?: boolean;
 }) {
@@ -43,6 +46,7 @@ function Row({
     <tr>
       <td className="text-muted">{label}</td>
       <td className="num">{base}</td>
+      {queue !== undefined && <td className="num">{queue}</td>}
       <td className={`num ${better ? 'font-semibold text-mode-healthy' : ''}`}>
         {wp}
         {better && <span className="sr-only"> (better)</span>}
@@ -101,8 +105,12 @@ function Versus({
 
 function Results({ r }: { r: BenchmarkResult }) {
   const b = r.baseline;
+  const q = r.queueOnly;
   const w = r.webpulse;
   const s = summariseRuns([r]);
+  /** Value for the queue-only column, or undefined to hide it. */
+  const qv = (f: (c: NonNullable<typeof q>) => string) => (q ? f(q) : undefined);
+  const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
   const p = s.prediction;
   const mism = (c: typeof b) => c.integrity.missing + c.integrity.wrongFields + c.integrity.extra;
   return (
@@ -129,47 +137,101 @@ function Results({ r }: { r: BenchmarkResult }) {
               <tr>
                 <th>Metric</th>
                 <th>Reactive baseline</th>
+                {q && <th>Queue only (no prediction)</th>}
                 <th>WebPulse</th>
               </tr>
             </thead>
             <tbody>
               <Row
                 label="Intended writes"
+                queue={qv((c) => String(c.intendedWrites))}
                 base={String(b.intendedWrites)}
                 wp={String(w.intendedWrites)}
               />
               <Row
                 label="Acknowledged"
+                queue={qv((c) => String(c.acked))}
                 base={String(b.acked)}
                 wp={String(w.acked)}
                 better={w.acked > b.acked}
               />
               <Row
                 label="Lost"
+                queue={qv((c) => String(c.lost))}
                 base={String(b.lost)}
                 wp={String(w.lost)}
                 better={w.lost < b.lost}
               />
-              <Row label="Duplicated" base={String(b.duplicates)} wp={String(w.duplicates)} />
+              <Row
+                label="Duplicated"
+                queue={qv((c) => String(c.duplicates))}
+                base={String(b.duplicates)}
+                wp={String(w.duplicates)}
+              />
               <Row
                 label="Final-state mismatches"
+                queue={qv((c) => String(mism(c)))}
                 base={String(mism(b))}
                 wp={String(mism(w))}
                 better={mism(w) < mism(b)}
               />
               <Row
                 label="Time users waited on the network"
+                queue={qv((c) => secs(c.blockedMs))}
                 base={secs(b.blockedMs)}
                 wp={secs(w.blockedMs)}
                 better={w.blockedMs < b.blockedMs}
               />
               <Row
                 label="Longest single wait"
+                queue={qv((c) => secs(c.maxBlockedMs))}
                 base={secs(b.maxBlockedMs)}
                 wp={secs(w.maxBlockedMs)}
               />
-              <Row label="Backlog drain after reconnect" base="no queue" wp={secs(w.drainMs)} />
-              <Row label="HTTP requests" base={String(b.requests)} wp={String(w.requests)} />
+              {q && (
+                <Row
+                  label="Action to server confirmation (mean)"
+                  base={secs(b.meanAckDelayMs)}
+                  queue={secs(q.meanAckDelayMs)}
+                  wp={secs(w.meanAckDelayMs)}
+                />
+              )}
+              <Row
+                label="Backlog drain after reconnect"
+                base="no queue"
+                queue={qv((c) => secs(c.drainMs))}
+                wp={secs(w.drainMs)}
+              />
+              <Row
+                label="Write/sync requests"
+                base={String(b.requests)}
+                queue={qv((c) => String(c.requests))}
+                wp={String(w.requests)}
+              />
+              {q && (
+                <>
+                  <Row
+                    label="Failed write/sync requests"
+                    base={String(b.failedRequests)}
+                    queue={String(q.failedRequests)}
+                    wp={String(w.failedRequests)}
+                    better={w.failedRequests < q.failedRequests}
+                  />
+                  <Row
+                    label="Connectivity probes"
+                    base="0"
+                    queue="0"
+                    wp={String(w.probeRequests ?? 0)}
+                  />
+                  <Row
+                    label="Request body bytes sent"
+                    base={kb(b.bytesSent)}
+                    queue={kb(q.bytesSent)}
+                    wp={kb(w.bytesSent)}
+                    better={w.bytesSent < q.bytesSent}
+                  />
+                </>
+              )}
             </tbody>
           </table>
         </div>
@@ -297,13 +359,14 @@ export default function Benchmark() {
       <PageHeader
         eyebrow="Lab · head to head"
         title="Benchmark"
-        description="The same seeded network failure, the same workload, two clients: a conventional reactive app and WebPulse. Then we count what actually reached the server."
+        description="The same seeded network failure, the same workload, three clients: a conventional reactive app, the same offline queue without prediction, and WebPulse. Then we count what actually reached the server."
       />
       <div className="stagger grid gap-4 xl:grid-cols-3">
         <Card title="Run a comparison" icon={FlaskRound} className="xl:col-span-2">
           <p className="text-sm text-muted">
-            One task write every 500 ms, sent at the same time by both clients, each with its own
-            workspace and simulation session.
+            One task write every 500 ms, sent at the same time by all three clients, each with its
+            own workspace and simulation session. The queue-only client shows what the prediction
+            adds on top of the queue.
           </p>
           <div className="mt-4 flex flex-wrap items-end gap-3">
             <label className="text-xs text-muted">

@@ -94,8 +94,9 @@ Measurement rules learned while testing:
 
 ## Benchmark (`packages/core/src/benchmark`)
 
-`runBenchmark` drives a reactive baseline client and a WebPulse client (the same `NetworkEngine`,
-`SyncEngine` and policy as the app) against the real server at the same time. Each client has its own
+`runBenchmark` drives a reactive baseline client, a queue-only control (the same `SyncEngine` with a
+fixed sync schedule and no prediction) and a WebPulse client (the same `NetworkEngine`, `SyncEngine`
+and policy as the app) against the real server at the same time. Each client has its own
 workspace and simulation session. It is used by `npm run bench` (Node, in-process server) and by the
 in-app Benchmark page (browser, same origin). Afterwards it reads the final server state and diffs it
 against the intended state. See [benchmark/methodology.md](benchmark/methodology.md).

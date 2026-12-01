@@ -1,3 +1,4 @@
+import { isSimulatedDrop } from '@webpulse/core';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
@@ -11,6 +12,41 @@ describe('simulation disabled', () => {
     expect(info.body.enabled).toBe(false);
     await request(app).post('/api/sim/sessions').send({}).expect(403);
     await db.close();
+  });
+});
+
+describe('simulation on a serverless host (SIM_DROP_MODE=signal)', () => {
+  it('signals dropped connections instead of destroying the socket', async () => {
+    const { app, db } = await makeApp({
+      SIMULATION_ENABLED: 'true',
+      SIM_HANG_MS: '200',
+      SIM_DROP_MODE: 'signal',
+    });
+    try {
+      const id = (await request(app).post('/api/sim/sessions').send({ seed: 1 }).expect(201)).body
+        .id as string;
+      await request(app)
+        .put(`/api/sim/sessions/${id}/profile`)
+        .send({ preset: 'disconnect' })
+        .expect(200);
+      const res = await request(app).get('/api/probe').set('X-WebPulse-Sim', id).expect(502);
+      expect(res.headers['x-webpulse-simulated-fault']).toBe('disconnect');
+      expect(isSimulatedDrop(new Headers(res.headers as Record<string, string>))).toBe(true);
+
+      // A simulated timeout hangs, then signals the drop too.
+      await request(app)
+        .put(`/api/sim/sessions/${id}/profile`)
+        .send({
+          profile: { latencyMs: 0, jitterMs: 0, failureRate: 0, timeoutRate: 1, offline: false },
+        })
+        .expect(200);
+      const start = performance.now();
+      const hung = await request(app).get('/api/probe').set('X-WebPulse-Sim', id).expect(502);
+      expect(performance.now() - start).toBeGreaterThanOrEqual(180);
+      expect(hung.headers['x-webpulse-simulated-fault']).toBe('disconnect');
+    } finally {
+      await db.close();
+    }
   });
 });
 

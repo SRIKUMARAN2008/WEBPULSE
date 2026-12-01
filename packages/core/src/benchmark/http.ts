@@ -1,3 +1,15 @@
+/**
+ * Response header that stands in for a dropped connection. Serverless hosts such as Vercel turn a
+ * destroyed socket into their own HTTP 500, so there the simulation answers with this header
+ * instead, and clients treat the response exactly like a network error.
+ */
+export const SIM_FAULT_HEADER = 'X-WebPulse-Simulated-Fault';
+
+/** True if a response is a simulated dropped connection (see SIM_FAULT_HEADER). */
+export function isSimulatedDrop(headers: { get(name: string): string | null }): boolean {
+  return headers.get(SIM_FAULT_HEADER) === 'disconnect';
+}
+
 /** Outcome of one HTTP call as the benchmark clients see it. */
 export type HttpResult =
   | { ok: true; status: number; data: unknown; latencyMs: number; bytesSent: number }
@@ -63,6 +75,9 @@ export function createFetchRequester(
         signal: controller.signal,
       });
       const text = await res.text();
+      if (isSimulatedDrop(res.headers)) {
+        return { ok: false, kind: 'network', latencyMs: Date.now() - started, bytesSent };
+      }
       let data: unknown = null;
       if (text) {
         try {

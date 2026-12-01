@@ -9,23 +9,36 @@ import { create } from 'zustand';
 
 const KEY = 'webpulse.sound';
 
-function loadMuted(): boolean {
+function loadPref(): 'on' | 'muted' | null {
   try {
-    return localStorage.getItem(KEY) === 'muted';
+    const v = localStorage.getItem(KEY);
+    return v === 'on' || v === 'muted' ? v : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-export const useSound = create<{ muted: boolean }>(() => ({ muted: loadMuted() }));
+/**
+ * Sound is opt-in: muted until the visitor turns it on (the intro asks on the first visit, and
+ * the header has a toggle). `chosen` is false until they have made that choice once.
+ */
+export const useSound = create<{ muted: boolean; chosen: boolean }>(() => {
+  const pref = loadPref();
+  return { muted: pref !== 'on', chosen: pref !== null };
+});
 
-export function setMuted(muted: boolean): void {
-  useSound.setState({ muted });
+/** Records the visitor's choice without a confirmation sound (used by the intro). */
+export function chooseSound(on: boolean): void {
+  useSound.setState({ muted: !on, chosen: true });
   try {
-    localStorage.setItem(KEY, muted ? 'muted' : 'on');
+    localStorage.setItem(KEY, on ? 'on' : 'muted');
   } catch {
     // Not persisted when storage is blocked; still applies to this session.
   }
+}
+
+export function setMuted(muted: boolean): void {
+  chooseSound(!muted);
   if (muted) stopIntro();
   else playSfx('toggleOn');
 }

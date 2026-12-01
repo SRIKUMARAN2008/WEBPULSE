@@ -82,6 +82,15 @@ function Slider(props: {
   );
 }
 
+/** What each scenario demonstrates, so a demo starts with the right one. */
+const SCENARIO_NOTES: Record<string, string> = {
+  'degrading-network':
+    'Start here: warning signs build up, so the forecast switches to offline-first before the outage.',
+  'flaky-commute':
+    'Outages start with no warning signs, so no forecast can see them coming; the offline queue keeps every write.',
+  recovery: 'Shows the queued backlog draining once the network returns.',
+};
+
 function phaseTone(p: SimInfo['scenarios'][number]['phases'][number]): string {
   if (p.from.offline) return 'bg-mode-offline';
   if (p.to || p.from.failureRate > 0) return 'bg-mode-degraded';
@@ -356,6 +365,9 @@ export default function SimLab() {
                     </button>
                   </div>
                   <p className="mt-1 text-xs text-muted">{s.description}</p>
+                  {SCENARIO_NOTES[s.name] && (
+                    <p className="mt-1.5 text-xs text-ink">{SCENARIO_NOTES[s.name]}</p>
+                  )}
                   <div className="mt-3 flex h-1.5 gap-0.5" aria-hidden>
                     {s.phases.map((p, i) => (
                       <span

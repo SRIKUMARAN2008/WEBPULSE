@@ -17,6 +17,13 @@ const EnvSchema = z.object({
   SIMULATION_ENABLED: bool.default('false'),
   /** How long a simulated timeout holds the connection before destroying it (ms). */
   SIM_HANG_MS: z.coerce.number().int().min(100).max(120_000).default(30_000),
+  /**
+   * How a simulated dropped connection is delivered. "socket" destroys the TCP connection (a
+   * long-running server). "signal" answers 502 with X-WebPulse-Simulated-Fault: disconnect, for
+   * serverless hosts that would otherwise turn a destroyed socket into their own HTTP 500; the
+   * WebPulse clients treat it exactly like a network error. The Vercel entry defaults to "signal".
+   */
+  SIM_DROP_MODE: z.enum(['socket', 'signal']).default('socket'),
   /** Comma-separated list of allowed browser origins for cross-origin requests. */
   CORS_ORIGINS: z
     .string()

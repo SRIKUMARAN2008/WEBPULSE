@@ -95,21 +95,34 @@ Each mode sets behaviour in all seven adaptation areas of the challenge:
 
 ## 📊 Measured results
 
-`npm run bench` runs a conventional reactive client and WebPulse side by side, with the same seeded scenario and the same scripted workload of one task write every 500 ms. Faults are injected by the server for real.
+`npm run bench` runs three clients side by side, with the same seeded scenario and the same scripted workload of one task write every 500 ms. Faults are injected by the server for real.
 
-| 3 seeds per scenario (re-run 1 Dec)                        | Reactive baseline | WebPulse                  |
-| ---------------------------------------------------------- | ----------------- | ------------------------- |
-| Writes lost, degrading-network (of 420)                    | 143               | **0**                     |
-| Writes lost, flaky-commute (of 264)                        | 110               | **0**                     |
-| Duplicated writes                                          | 0                 | **0**                     |
-| Final-state mismatches vs user intent (both scenarios)     | 124               | **0**                     |
-| Time users waited on the network, degrading-network        | 219.4 s           | **0 s**                   |
-| Backlog drain after reconnect (mean)                       | no queue          | 7.4 s / 5.2 s             |
-| Offline-first engaged before the outage, degrading-network | n/a               | 3 of 3 runs, 16.8 s ahead |
+- **Reactive baseline:** a conventional app. One request per action, the user waits, failures are lost.
+- **Queue only:** the control. The same offline queue as WebPulse (local-first, idempotent, backoff), with **no prediction** and a fixed sync schedule.
+- **WebPulse:** the queue plus monitoring, the 15 s forecast and the adaptive policy.
 
-Forecast quality is scored separately, from the same runs' samples replayed in time order. On degrading-network: precision 100% (17/17 warnings), recall 37% per prediction (17/46), 0 false alarms in 29 quiet predictions, 4 of 4 events warned with a mean lead of 7.8 s. On flaky-commute, 3 of 6 events had no warning: those were outages that started without any warning signs.
+The baseline against the queue shows what the **queue** buys. The queue against WebPulse shows what the **prediction** buys, and what it costs.
 
-These are simulated scenarios; the numbers show the mechanism works, not real-world accuracy. Runs are timed in real wall-clock time, so exact counts shift slightly between re-runs (e.g. 143 vs 144 lost). Full tables: [degrading-network](docs/benchmark/results-degrading-network.md) · [flaky-commute](docs/benchmark/results-flaky-commute.md) · [methodology](docs/benchmark/methodology.md).
+| 3 seeds per scenario (re-run 1 Dec)                 | Reactive baseline | Queue only   | WebPulse                  |
+| --------------------------------------------------- | ----------------- | ------------ | ------------------------- |
+| Writes lost, degrading-network (of 420)             | 144               | **0**        | **0**                     |
+| Writes lost, flaky-commute (of 264)                 | 110               | **0**        | **0**                     |
+| Duplicated writes / final-state mismatches (both)   | 0 / 124           | 0 / 0        | 0 / 0                     |
+| Time users waited on the network, degrading-network | 230.6 s           | 0 s          | 0 s                       |
+| Failed sync requests, degrading-network             | 144               | 18           | **1**                     |
+| Failed sync requests, flaky-commute                 | 110               | 29           | **21**                    |
+| Request body bytes, degrading-network               | 21.0 KB¹          | 171.9 KB     | **67.5 KB** (gzip)        |
+| Backlog drain after reconnect, degrading / flaky    | no queue          | 10.1 / 3.5 s | 7.8 / 5.3 s               |
+| Action to server confirmation (mean), degrading     | 0.5 s¹            | **8.5 s**    | 10.2 s                    |
+| Offline-first engaged before the outage, degrading  | n/a               | n/a          | 3 of 3 runs, 17.4 s ahead |
+
+¹ The baseline sends only the fields and confirms fast, because every write it couldn't confirm is simply lost.
+
+**What the prediction adds over a plain queue.** On the degrading network, WebPulse sees trouble coming and backs off before the outage. It sent 1 failing sync request instead of 18, 61% fewer bytes, and drained the backlog sooner. **What it costs:** it syncs less often while the network is degrading, so on average a write waited 1.7 s longer before the server confirmed it (it was safe in the local queue all along). On flaky-commute, where outages start without warning, the gain is smaller: 21 vs 29 failed requests and half the bytes, but a slower drain. The benefits the benchmark can't measure, such as prefetching, lower media quality and local search, are driven by the same forecast.
+
+Forecast quality is scored separately, from the same runs' samples replayed in time order. On degrading-network: precision 100% (13/13 warnings), recall 29% per prediction (13/45), 0 false alarms in 24 quiet predictions, 3 of 3 events warned with a mean lead of 4.3 s. On flaky-commute, 3 of 6 events had no warning: those outages started without any warning signs, which no forecast can see. That is the queue's job, and it lost nothing.
+
+These are simulated scenarios; the numbers show the mechanism works, not real-world accuracy. Runs are timed in real wall-clock time, so exact counts shift between re-runs (e.g. 143 vs 144 lost, and the forecast's lead time and recall vary by a few seconds and points). Full tables: [degrading-network](docs/benchmark/results-degrading-network.md) · [flaky-commute](docs/benchmark/results-flaky-commute.md) · [methodology](docs/benchmark/methodology.md).
 
 ## 🏗 Architecture
 
@@ -183,11 +196,11 @@ E2E tests start their own server on port 8799 (in-memory database, simulation on
 The **Overview** has a five-step demo guide that ticks each step off as the app observes it, and the forecast chart draws the next 15 seconds ahead of "now": the dashed projection and its uncertainty cone, against the degradation threshold. Press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) anywhere for the command menu.
 
 1. Open **Workspace** and add a couple of tasks and a note. They show `synced` within a few seconds.
-2. Open **Simulation Lab**, press **Simulate this tab**, then **Run** `degrading-network`.
+2. Open **Simulation Lab**, press **Simulate this tab**, then **Run** `degrading-network` (start with this one: its warning signs build up, so you can watch the forecast act before the outage. `flaky-commute`'s outages come with no warning).
 3. Watch **What WebPulse sees**: latency ramps, forecast risk climbs, and the mode moves to Critical (offline-first) _before_ the outage starts. The event list names each adaptation as it switches on.
 4. During the outage, go back to **Workspace**: add and edit items. They show `pending`; search runs locally.
 5. After recovery, everything returns to `synced`. **Sync Center** shows every op acknowledged. Its "Demo: create a conflict" card shows keep-mine / keep-server / merge.
-6. **Benchmark** runs the baseline-vs-WebPulse comparison in the browser (about 85 s).
+6. **Benchmark** runs the baseline vs queue-only vs WebPulse comparison in the browser (about 85 s).
 7. For a real outage, stop the server (or use DevTools → Network → Offline) and reload: the app still opens with your data.
 
 ## 📁 Project structure
@@ -224,7 +237,7 @@ WEBPULSE/
 
 Project settings: install `npm ci --include=dev`, build `node scripts/build-vercel.mjs`, default function region `sin1`, plus `SIMULATION_ENABLED=true`, `SIM_HANG_MS=15000`, `TRUST_PROXY=1`, `LOG_REQUESTS=false` and the two database URLs.
 
-Vercel runs several function instances side by side and sends each request to any of them, so Sim Lab sessions are stored in Postgres (`sim_sessions`) and cached per instance for at most a second: every instance applies the same faults and reports the same session. One difference from a long-running server remains: a simulated disconnect reaches the browser as an HTTP 500 rather than a dropped connection. The client treats it like a drop (failed sample, op kept and retried). The first request after a quiet period pays a cold start of a few seconds.
+Vercel runs several function instances side by side and sends each request to any of them, so Sim Lab sessions are stored in Postgres (`sim_sessions`) and cached per instance for at most a second: every instance applies the same faults and reports the same session. A destroyed socket would reach the browser as Vercel's own HTTP 500, so on Vercel (`SIM_DROP_MODE=signal`, the default in the Vercel entry) a simulated dropped connection answers `502` with `X-WebPulse-Simulated-Fault: disconnect`. Both the web app and the benchmark turn that into a network error, exactly like a real drop on a long-running server. The first request after a quiet period pays a cold start of a few seconds.
 
 </details>
 
@@ -251,7 +264,7 @@ Locally, `neon env pull` writes both URLs to `.env.local` (gitignored), and `npm
 | [Requirements](docs/REQUIREMENTS.md)                        | The challenge brief mapped to concrete requirements   |
 | [Architecture](docs/ARCHITECTURE.md)                        | Predictor, modes, adaptation policy and sync protocol |
 | [API reference](docs/API.md)                                | Every HTTP endpoint, headers and payloads             |
-| [Benchmark methodology](docs/benchmark/methodology.md)      | How the baseline-vs-WebPulse comparison is run        |
+| [Benchmark methodology](docs/benchmark/methodology.md)      | How the three-client comparison is run                |
 | [Implementation plan](docs/planning/IMPLEMENTATION_PLAN.md) | Day-by-day build plan                                 |
 | [Project analysis](docs/planning/PROJECT_ANALYSIS.md)       | Problem analysis and design decisions                 |
 

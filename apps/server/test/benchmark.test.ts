@@ -75,8 +75,17 @@ describe('runBenchmark', () => {
     expect(result.webpulse.drainMs).not.toBeNull();
     expect(result.samples).toBeGreaterThan(10);
 
+    // The queue-only control keeps every write too: losslessness comes from the queue.
+    expect(result.queueOnly?.client).toBe('queue-only');
+    expect(result.queueOnly?.lost).toBe(0);
+    expect(result.queueOnly?.duplicates).toBe(0);
+    expect(result.queueOnly?.blockedMs).toBe(0);
+    expect(result.queueOnly?.meanAckDelayMs).not.toBeNull();
+    expect(result.baseline.failedRequests).toBeGreaterThan(0);
+
     const summary = summariseRuns([result]);
     expect(summary.webpulse.lost).toBe(0);
+    expect(summary.queueOnly?.lost).toBe(0);
     const md = summaryMarkdown(summary, [result]);
     expect(md).toContain('| Lost |');
   }, 60_000);

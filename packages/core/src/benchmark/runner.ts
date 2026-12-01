@@ -9,7 +9,8 @@ import { createRng } from '../rng.js';
 import type { Entity, OpResult, Scenario, SyncPullResponse } from '../schemas.js';
 import { scenarioDuration } from '../simulation/scenarios.js';
 import { SyncEngine } from '../sync/engine.js';
-import { MemoryQueueStore } from '../sync/store.js';
+import { MemoryQueueStore, type QueuedOp } from '../sync/store.js';
+import { policyFor } from '../adaptation/policy.js';
 import type { AdaptationPolicy, NetworkMode, Sample } from '../types.js';
 import type { HttpResult, Requester } from './http.js';
 import { expectedState, generateWorkload, uuidFromRng, type Intent } from './workload.js';
@@ -48,8 +49,10 @@ export interface IntegrityReport {
   extra: number;
 }
 
+export type ClientName = 'baseline' | 'queue-only' | 'webpulse';
+
 export interface ClientResult {
-  client: 'baseline' | 'webpulse';
+  client: ClientName;
   intendedWrites: number;
   /** Writes the server confirmed. */
   acked: number;
@@ -64,8 +67,17 @@ export interface ClientResult {
   maxBlockedMs: number;
   /** From connectivity restored to queue empty (WebPulse only). */
   drainMs: number | null;
+  /** Write and sync requests (probes are counted separately). */
   requests: number;
+  /** Write/sync requests that timed out, lost their connection or got a non-2xx answer. */
+  failedRequests: number;
+  /** Connectivity probes (WebPulse only; the other clients don't probe). Absent in older results. */
+  probeRequests?: number;
+  /** Bytes of request bodies sent (probes have none). */
   bytesSent: number;
+  /** From the user's action to the server confirming that write, over acked writes. */
+  meanAckDelayMs: number | null;
+  p95AckDelayMs: number | null;
 }
 
 export interface BenchmarkResult {
@@ -75,6 +87,11 @@ export interface BenchmarkResult {
   durationMs: number;
   writeIntervalMs: number;
   baseline: ClientResult;
+  /**
+   * Control for the prediction: the same persistent, idempotent queue with backoff, but a fixed
+   * sync schedule and no forecast, probes or mode changes. Absent in results saved before it existed.
+   */
+  queueOnly?: ClientResult;
   webpulse: ClientResult;
   prediction: PredictionMetrics;
   /** WebPulse samples the prediction metrics were computed from. */
@@ -114,6 +131,14 @@ export function outageWindow(scenario: Scenario): {
     t += ph.durationMs;
   }
   return { start, restored };
+}
+
+function ackDelayStats(delays: number[]): { mean: number | null; p95: number | null } {
+  if (delays.length === 0) return { mean: null, p95: null };
+  const sorted = [...delays].sort((a, b) => a - b);
+  const mean = sorted.reduce((a, d) => a + d, 0) / sorted.length;
+  const p95 = sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)]!;
+  return { mean: Math.round(mean), p95: Math.round(p95) };
 }
 
 interface Ctx {
@@ -212,7 +237,9 @@ async function runBaseline(
   let blockedMs = 0;
   let maxBlockedMs = 0;
   let requests = 0;
+  let failedRequests = 0;
   let bytesSent = 0;
+  const ackDelays: number[] = [];
   const chains = new Map<string, Promise<void>>();
   const all: Promise<void>[] = [];
 
@@ -237,13 +264,19 @@ async function runBaseline(
       bytesSent += r.bytesSent;
       blockedMs += r.latencyMs;
       maxBlockedMs = Math.max(maxBlockedMs, r.latencyMs);
-      if (ok2xx(r)) live.acked++;
-      else live.lost++;
+      if (ok2xx(r)) {
+        live.acked++;
+        ackDelays.push(Date.now() - (t0 + it.at));
+      } else {
+        live.lost++;
+        failedRequests++;
+      }
     });
     chains.set(it.entityId, p);
     all.push(p);
   }
   await Promise.all(all);
+  const ack = ackDelayStats(ackDelays);
   return {
     client: 'baseline',
     intendedWrites: intents.length,
@@ -253,12 +286,21 @@ async function runBaseline(
     maxBlockedMs,
     drainMs: null,
     requests,
+    failedRequests,
     bytesSent,
+    meanAckDelayMs: ack.mean,
+    p95AckDelayMs: ack.p95,
   };
 }
 
-/** The WebPulse client: local-first writes, prediction, adaptive policy, idempotent queue. */
-async function runWebPulse(
+/**
+ * A local-first client with the persistent, idempotent queue.
+ * - adaptive (WebPulse): probes, forecasts and changes its sync policy by network mode.
+ * - not adaptive (queue-only control): always uses the HEALTHY policy (sync right after each
+ *   write, batches of 50, no compression) and relies only on the queue's backoff after failures.
+ */
+async function runQueuedClient(
+  adaptive: boolean,
   ctx: Ctx,
   intents: readonly Intent[],
   t0: number,
@@ -272,12 +314,21 @@ async function runWebPulse(
   const engine = new NetworkEngine(Date.now());
   const samples: Sample[] = [];
   const modeTimeline: { t: number; mode: NetworkMode }[] = [];
-  let policy: AdaptationPolicy = engine.evaluate(Date.now()).policy;
+  let policy: AdaptationPolicy = adaptive
+    ? engine.evaluate(Date.now()).policy
+    : policyFor('HEALTHY', null);
   let requests = 0;
+  let failedRequests = 0;
+  let probeRequests = 0;
   let bytesSent = 0;
   const record = (r: HttpResult, kind: Sample['kind']) => {
-    requests++;
     bytesSent += r.bytesSent;
+    if (kind === 'probe') {
+      probeRequests++;
+    } else {
+      requests++;
+      if (!ok2xx(r)) failedRequests++;
+    }
     const s: Sample = {
       t: Date.now(),
       latencyMs: r.latencyMs,
@@ -290,7 +341,7 @@ async function runWebPulse(
     engine.record(s);
   };
 
-  const rng = createRng(seed ^ 0xbeef);
+  const rng = createRng(seed ^ (adaptive ? 0xbeef : 0xcafe));
   const sync = new SyncEngine({
     store: new MemoryQueueStore(),
     keepFinished: 100_000,
@@ -318,6 +369,7 @@ async function runWebPulse(
   const versions = new Map<string, number>();
 
   const evaluateTimer = setInterval(() => {
+    if (!adaptive) return;
     const ev = engine.evaluate(Date.now());
     policy = ev.policy;
     live.mode = ev.mode;
@@ -326,6 +378,7 @@ async function runWebPulse(
   }, 1000);
 
   const probeTimer = setInterval(() => {
+    if (!adaptive) return;
     const last = engine.history.last();
     if (probeInFlight || (last && Date.now() - last.t < policy.probeIntervalMs)) return;
     probeInFlight = true;
@@ -386,12 +439,19 @@ async function runWebPulse(
 
   const counts = await sync.counts();
   const acked = counts.acked;
+  const ops: QueuedOp[] = await sync.list();
+  // Ops are created at the user's action time, so ackedAt - createdAt is the time to durability.
+  const ack = ackDelayStats(
+    ops.flatMap((op) =>
+      op.status === 'acked' && op.ackedAt !== null ? [op.ackedAt - op.createdAt] : [],
+    ),
+  );
   // Backlog drain: from connectivity restored until every write made before that moment is
   // acknowledged. (New writes keep arriving during recovery, so "queue empty" is the wrong clock.)
   let drainMs: number | null = null;
   if (restoredAt !== null) {
     const restoredWall = t0 + restoredAt;
-    const backlog = (await sync.list()).filter((op) => op.createdAt < restoredWall);
+    const backlog = ops.filter((op) => op.createdAt < restoredWall);
     if (backlog.length > 0 && backlog.every((op) => op.status === 'acked' && op.ackedAt !== null)) {
       const lastAck = Math.max(...backlog.map((op) => op.ackedAt!));
       drainMs = Math.max(0, lastAck - restoredWall);
@@ -399,7 +459,7 @@ async function runWebPulse(
   }
   return {
     result: {
-      client: 'webpulse' as const,
+      client: adaptive ? ('webpulse' as const) : ('queue-only' as const),
       intendedWrites: intents.length,
       acked,
       lost: intents.length - acked,
@@ -408,7 +468,11 @@ async function runWebPulse(
       maxBlockedMs: 0,
       drainMs,
       requests,
+      failedRequests,
+      probeRequests,
       bytesSent,
+      meanAckDelayMs: ack.mean,
+      p95AckDelayMs: ack.p95,
     },
     samples,
     modeTimeline,
@@ -417,8 +481,9 @@ async function runWebPulse(
 
 /**
  * Runs the same seeded scenario and the same scripted workload against (a) a reactive baseline
- * client and (b) the WebPulse client, at the same time, each with its own workspace and its own
- * simulation session, then checks the final server state of both.
+ * client, (b) a queue-only client (offline queue, no prediction) and (c) the WebPulse client, at
+ * the same time, each with its own workspace and its own simulation session, then checks the final
+ * server state of each. (b) isolates what the forecast and adaptive policy add over the queue.
  */
 export async function runBenchmark(options: BenchmarkOptions): Promise<BenchmarkResult> {
   const {
@@ -436,6 +501,7 @@ export async function runBenchmark(options: BenchmarkOptions): Promise<Benchmark
   const { start: outageStart, restored } = outageWindow(scenario);
   const baseLive = { acked: 0, lost: 0 };
   const wpLive = { acked: 0, waiting: 0, mode: 'HEALTHY' as NetworkMode };
+  const queueLive = { acked: 0, waiting: 0, mode: 'HEALTHY' as NetworkMode };
   const startedAt = new Date().toISOString();
 
   const progress = (stage: BenchmarkProgress['stage'], t0: number) =>
@@ -450,8 +516,9 @@ export async function runBenchmark(options: BenchmarkOptions): Promise<Benchmark
 
   progress('setup', Date.now());
   const base = await setupClient(request, scenario, seed, timeoutMs);
+  const queue = await setupClient(request, scenario, seed, timeoutMs);
   const wp = await setupClient(request, scenario, seed, timeoutMs);
-  await Promise.all([base.start(), wp.start()]);
+  await Promise.all([base.start(), queue.start(), wp.start()]);
   const t0 = Date.now();
   const ticker = setInterval(
     () => progress(Date.now() - t0 < durationMs ? 'running' : 'draining', t0),
@@ -459,9 +526,22 @@ export async function runBenchmark(options: BenchmarkOptions): Promise<Benchmark
   );
 
   try {
-    const [baseRun, wpRun] = await Promise.all([
+    const [baseRun, queueRun, wpRun] = await Promise.all([
       runBaseline(base.ctx, intents, t0, signal, baseLive),
-      runWebPulse(
+      runQueuedClient(
+        false,
+        queue.ctx,
+        intents,
+        t0,
+        t0 + durationMs,
+        restored,
+        drainTimeoutMs,
+        seed,
+        signal,
+        queueLive,
+      ),
+      runQueuedClient(
+        true,
         wp.ctx,
         intents,
         t0,
@@ -476,8 +556,9 @@ export async function runBenchmark(options: BenchmarkOptions): Promise<Benchmark
     clearInterval(ticker);
     progress('checking', t0);
 
-    const [baseCheck, wpCheck] = await Promise.all([
+    const [baseCheck, queueCheck, wpCheck] = await Promise.all([
       checkIntegrity(base.ctx, intents),
+      checkIntegrity(queue.ctx, intents),
       checkIntegrity(wp.ctx, intents),
     ]);
 
@@ -498,6 +579,7 @@ export async function runBenchmark(options: BenchmarkOptions): Promise<Benchmark
       durationMs,
       writeIntervalMs,
       baseline: { ...baseRun, ...baseCheck },
+      queueOnly: { ...queueRun.result, ...queueCheck },
       webpulse: { ...wpRun.result, ...wpCheck },
       prediction: metrics,
       samples: wpRun.samples.length,
@@ -510,7 +592,7 @@ export async function runBenchmark(options: BenchmarkOptions): Promise<Benchmark
   } finally {
     clearInterval(ticker);
     await Promise.all(
-      [base.ctx.simId, wp.ctx.simId].map((id) =>
+      [base.ctx.simId, queue.ctx.simId, wp.ctx.simId].map((id) =>
         request(`/api/sim/sessions/${id}`, { method: 'DELETE' }),
       ),
     );

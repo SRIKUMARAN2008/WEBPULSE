@@ -11,7 +11,13 @@ export interface ClientSummary {
   /** Mean over runs that drained; null when none did (or for the baseline, which has no queue). */
   meanDrainMs: number | null;
   requests: number;
+  failedRequests: number;
+  probeRequests: number;
   bytesSent: number;
+  /** Mean time from the user's action to the server confirming it, over every acked write. */
+  meanAckDelayMs: number | null;
+  /** Worst per-run 95th percentile of that delay. */
+  p95AckDelayMs: number | null;
 }
 
 export interface BenchmarkSummary {
@@ -19,6 +25,8 @@ export interface BenchmarkSummary {
   seeds: number[];
   scenario: string;
   baseline: ClientSummary;
+  /** Offline queue without prediction; null if any run predates this control. */
+  queueOnly: ClientSummary | null;
   webpulse: ClientSummary;
   /** Prediction counts pooled over all runs, and the metrics computed from the pooled counts. */
   prediction: {
@@ -57,7 +65,19 @@ function sumClient(results: ClientResult[]): ClientSummary {
     maxBlockedMs: Math.max(0, ...results.map((r) => r.maxBlockedMs)),
     meanDrainMs: mean(results.flatMap((r) => (r.drainMs === null ? [] : [r.drainMs]))),
     requests: s((r) => r.requests),
+    failedRequests: s((r) => r.failedRequests ?? 0),
+    probeRequests: s((r) => r.probeRequests ?? 0),
     bytesSent: s((r) => r.bytesSent),
+    // Weighted by acked writes, so runs combine correctly.
+    meanAckDelayMs: (() => {
+      const with_ = results.filter((r) => r.meanAckDelayMs != null && r.acked > 0);
+      const n = with_.reduce((a, r) => a + r.acked, 0);
+      return n === 0 ? null : with_.reduce((a, r) => a + r.meanAckDelayMs! * r.acked, 0) / n;
+    })(),
+    p95AckDelayMs: (() => {
+      const xs = results.flatMap((r) => (r.p95AckDelayMs == null ? [] : [r.p95AckDelayMs]));
+      return xs.length === 0 ? null : Math.max(...xs);
+    })(),
   };
 }
 
@@ -85,6 +105,9 @@ export function summariseRuns(results: BenchmarkResult[]): BenchmarkSummary {
     seeds: results.map((r) => r.seed),
     scenario: results[0]?.scenario ?? '',
     baseline: sumClient(results.map((r) => r.baseline)),
+    queueOnly: results.every((r) => r.queueOnly)
+      ? sumClient(results.map((r) => r.queueOnly!))
+      : null,
     webpulse: sumClient(results.map((r) => r.webpulse)),
     prediction: {
       labelled: p((r) => r.prediction.labelled),
@@ -111,33 +134,39 @@ export function summariseRuns(results: BenchmarkResult[]): BenchmarkSummary {
 const na = (v: number | null, fmt: (x: number) => string) => (v === null ? 'N/A' : fmt(v));
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 
 /** Markdown report used for the README figures. */
 export function summaryMarkdown(summary: BenchmarkSummary, results: BenchmarkResult[]): string {
   const b = summary.baseline;
+  const q = summary.queueOnly;
   const w = summary.webpulse;
   const pr = summary.prediction;
-  const rows: [string, string, string][] = [
-    ['Intended writes', String(b.intendedWrites), String(w.intendedWrites)],
-    ['Acknowledged by the server', String(b.acked), String(w.acked)],
-    ['Lost', String(b.lost), String(w.lost)],
-    ['Duplicated', String(b.duplicates), String(w.duplicates)],
-    [
-      'Final-state mismatches (integrity diff)',
-      String(b.integrityMismatches),
-      String(w.integrityMismatches),
-    ],
-    ['Total time user actions waited on the network', secs(b.blockedMs), secs(w.blockedMs)],
-    ['Longest single wait', secs(b.maxBlockedMs), secs(w.maxBlockedMs)],
-    ['Queue drain after reconnect (mean)', 'no queue', na(w.meanDrainMs, secs)],
-    ['HTTP requests', String(b.requests), String(w.requests)],
-  ];
+  const cols: ClientSummary[] = q ? [b, q, w] : [b, w];
+  const row = (label: string, f: (c: ClientSummary, i: number) => string) =>
+    `| ${label} | ${cols.map(f).join(' | ')} |`;
+  const queued = (c: ClientSummary, i: number, v: string) => (i === 0 ? 'no queue' : v);
   const lines = [
     `## Benchmark: ${summary.scenario}, ${summary.runs} run(s), seeds ${summary.seeds.join(', ')}`,
     '',
-    '| Metric | Reactive baseline | WebPulse |',
-    '|---|---|---|',
-    ...rows.map((r) => `| ${r.join(' | ')} |`),
+    q
+      ? '| Metric | Reactive baseline | Queue only (no prediction) | WebPulse |'
+      : '| Metric | Reactive baseline | WebPulse |',
+    q ? '|---|---|---|---|' : '|---|---|---|',
+    row('Intended writes', (c) => String(c.intendedWrites)),
+    row('Acknowledged by the server', (c) => String(c.acked)),
+    row('Lost', (c) => String(c.lost)),
+    row('Duplicated', (c) => String(c.duplicates)),
+    row('Final-state mismatches (integrity diff)', (c) => String(c.integrityMismatches)),
+    row('Total time user actions waited on the network', (c) => secs(c.blockedMs)),
+    row('Longest single wait', (c) => secs(c.maxBlockedMs)),
+    row('Action to server confirmation (mean)', (c) => na(c.meanAckDelayMs, secs)),
+    row('Action to server confirmation (worst run p95)', (c) => na(c.p95AckDelayMs, secs)),
+    row('Queue drain after reconnect (mean)', (c, i) => queued(c, i, na(c.meanDrainMs, secs))),
+    row('Write/sync requests', (c) => String(c.requests)),
+    row('Failed write/sync requests (timeout, dropped, non-2xx)', (c) => String(c.failedRequests)),
+    row('Connectivity probes', (c) => String(c.probeRequests)),
+    row('Request body bytes sent', (c) => kb(c.bytesSent)),
     '',
     '### Prediction (pooled over runs)',
     '',
@@ -154,11 +183,11 @@ export function summaryMarkdown(summary: BenchmarkSummary, results: BenchmarkRes
     '',
     '### Per run',
     '',
-    '| Seed | Baseline lost | WebPulse lost | WebPulse dup. | WebPulse drain | Offline-first lead | Samples |',
-    '|---|---|---|---|---|---|---|',
+    '| Seed | Baseline lost | Queue-only lost / failed req. | WebPulse lost / failed req. | WebPulse dup. | WebPulse drain | Offline-first lead | Samples |',
+    '|---|---|---|---|---|---|---|---|',
     ...results.map(
       (r) =>
-        `| ${r.seed} | ${r.baseline.lost} | ${r.webpulse.lost} | ${r.webpulse.duplicates} | ${na(r.webpulse.drainMs, secs)} | ${na(r.offlineFirstLeadS, (x) => `${x} s`)} | ${r.samples} |`,
+        `| ${r.seed} | ${r.baseline.lost} | ${r.queueOnly ? `${r.queueOnly.lost} / ${r.queueOnly.failedRequests}` : 'N/A'} | ${r.webpulse.lost} / ${r.webpulse.failedRequests ?? 'N/A'} | ${r.webpulse.duplicates} | ${na(r.webpulse.drainMs, secs)} | ${na(r.offlineFirstLeadS, (x) => `${x} s`)} | ${r.samples} |`,
     ),
   ];
   return lines.join('\n') + '\n';

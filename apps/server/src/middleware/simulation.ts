@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { SIM_FAULT_HEADER } from '@webpulse/core';
 import type { SimSession, SimSessionStore } from '../sim/sessions.js';
 
 export const SIM_HEADER = 'x-webpulse-sim';
@@ -9,7 +10,24 @@ export const SIM_HEADER = 'x-webpulse-sim';
  * Every request draws the same number of random values, so a seeded scenario is repeatable.
  * Mounted after /api/sim, so the control routes (and Reset) always work.
  */
-export function simulation(store: SimSessionStore, hangMs: number) {
+export function simulation(
+  store: SimSessionStore,
+  hangMs: number,
+  dropMode: 'socket' | 'signal' = 'socket',
+) {
+  /** Drops the connection, or on serverless hosts signals a drop (see SIM_FAULT_HEADER). */
+  const drop = (req: Request, res: Response) => {
+    if (dropMode === 'socket') {
+      req.socket.destroy();
+      return;
+    }
+    if (res.writableEnded || res.destroyed) return;
+    res
+      .status(502)
+      .set(SIM_FAULT_HEADER, 'disconnect')
+      .set('Cache-Control', 'no-store')
+      .json({ error: 'simulated dropped connection' });
+  };
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const id = req.get(SIM_HEADER);
     if (!id) return next();
@@ -55,11 +73,11 @@ export function simulation(store: SimSessionStore, hangMs: number) {
     });
 
     if (fault === 'disconnect') {
-      req.socket.destroy();
+      drop(req, res);
       return;
     }
     if (fault === 'timeout') {
-      const timer = setTimeout(() => req.socket.destroy(), hangMs);
+      const timer = setTimeout(() => drop(req, res), hangMs);
       res.on('close', () => clearTimeout(timer));
       return;
     }

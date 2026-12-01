@@ -87,7 +87,9 @@ export function createApp({ config, db, sims = new SimSessionStore(db) }: AppDep
   const api = express.Router();
   // Control routes first: they are exempt from fault injection so Reset always works.
   api.use('/sim', simRoutes(sims, config));
-  if (config.SIMULATION_ENABLED) api.use(simulation(sims, config.SIM_HANG_MS));
+  if (config.SIMULATION_ENABLED) {
+    api.use(simulation(sims, config.SIM_HANG_MS, config.SIM_DROP_MODE));
+  }
 
   api.use(healthRoutes(db, config));
   api.use('/media', mediaRoutes());

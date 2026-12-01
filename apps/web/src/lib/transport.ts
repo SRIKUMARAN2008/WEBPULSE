@@ -1,4 +1,4 @@
-import type { AdaptationPolicy, Sample } from '@webpulse/core';
+import { isSimulatedDrop, type AdaptationPolicy, type Sample } from '@webpulse/core';
 
 export type Priority = 'critical' | 'normal' | 'background';
 
@@ -168,6 +168,9 @@ export class Transport {
     };
     try {
       const res = await fetch(path, { method, headers, body, signal: controller.signal });
+      // On serverless hosts a simulated dropped connection arrives as a signalled response;
+      // handle it exactly like a real network error (the catch below records and rethrows).
+      if (isSimulatedDrop(res.headers)) throw new Error('simulated dropped connection');
       // A response from the service worker's cache says nothing about the network: skip it.
       // A 4xx is a healthy network answering; only 5xx counts as a network-level failure.
       if (res.headers.get('X-WebPulse-Cache') !== 'hit')

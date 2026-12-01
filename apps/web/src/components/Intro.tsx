@@ -7,6 +7,7 @@ import {
   INTRO_BEATS_S,
   INTRO_IMPACT_S,
   playIntro,
+  chooseSound,
   setMuted,
   stopIntro,
   unlockAudio,
@@ -16,8 +17,10 @@ import {
 /*
  * The intro that plays on every page load (each refresh): a loading screen with a spinner while
  * the app boots, then a ~5 s heartbeat → logo reveal scored by the synthesized intro theme.
- * Browsers block sound until a gesture, so unless the site may autoplay (or sound is muted) the
- * loader ends on an "Enter" button. Skippable at any time with the button or Escape.
+ * Sound is opt-in: on the first visit the loader ends on an "Enter" button (silent) with an
+ * "Enter with sound" option, and the choice is remembered. Later visits play straight through,
+ * with sound only if it was chosen (and the browser allows it; otherwise the gate asks again).
+ * Skippable at any time with the button or Escape.
  */
 
 type Phase = 'boot' | 'gate' | 'play' | 'done';
@@ -96,7 +99,10 @@ export function Intro() {
     void Promise.all([new Promise((r) => setTimeout(r, BOOT_MIN_MS)), waitForLoad(), fonts]).then(
       () => {
         if (cancelled) return;
-        if (useSound.getState().muted) start(false);
+        const { muted, chosen } = useSound.getState();
+        // First visit: sound is opt-in, so the visitor chooses at the gate.
+        if (!chosen) setPhase('gate');
+        else if (muted) start(false);
         else if (canAutoplay()) start(true);
         else setPhase('gate');
       },
@@ -127,6 +133,7 @@ export function Intro() {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const enter = async (withSound: boolean) => {
+    chooseSound(withSound);
     const ok = withSound ? await unlockAudio() : false;
     start(ok);
   };
@@ -188,7 +195,7 @@ export function Intro() {
                 </div>
                 <button
                   className="btn btn-primary h-12 gap-2.5 px-6 text-base"
-                  onClick={() => void enter(true)}
+                  onClick={() => void enter(false)}
                   autoFocus
                 >
                   <Play className="h-4 w-4 fill-current" aria-hidden />
@@ -196,9 +203,9 @@ export function Intro() {
                 </button>
                 <button
                   className="text-sm text-faint underline-offset-4 hover:text-muted hover:underline"
-                  onClick={() => void enter(false)}
+                  onClick={() => void enter(true)}
                 >
-                  Enter without sound
+                  Enter with sound
                 </button>
               </motion.div>
             )}

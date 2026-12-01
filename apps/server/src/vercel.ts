@@ -15,7 +15,9 @@ type Handler = (req: IncomingMessage, res: ServerResponse) => void;
 let ready: Promise<Handler> | undefined;
 
 async function init(): Promise<Handler> {
-  const config = loadConfig(process.env);
+  // A destroyed socket becomes Vercel's own HTTP 500, so signal simulated drops instead
+  // (overridable with SIM_DROP_MODE).
+  const config = loadConfig({ SIM_DROP_MODE: 'signal', ...process.env });
   if (!config.DATABASE_URL) {
     throw new Error('DATABASE_URL is required on Vercel (there is no persistent disk for PGlite)');
   }
