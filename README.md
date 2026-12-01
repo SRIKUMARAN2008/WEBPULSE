@@ -142,7 +142,9 @@ The predictor, modes and sync protocol are explained in [docs/ARCHITECTURE.md](d
 
 ## 🚀 Quick start
 
-Requires **Node.js 20+**. No database or Docker needed: locally the server uses embedded PGlite.
+**Try it now:** <https://webpulse-eight.vercel.app>, no install needed.
+
+To run it yourself you need **Node.js 20+**. No database or Docker needed: the server uses embedded PGlite.
 
 ```bash
 git clone https://github.com/SRIKUMARAN2008/WEBPULSE.git
@@ -150,10 +152,10 @@ cd WEBPULSE
 npm install
 cp apps/server/.env.example apps/server/.env   # simulation on, PGlite, serves the built app
 npm run build                                  # build the web app (apps/web/dist)
-npm run dev:local                              # API + app on http://localhost:8787
+npm run dev:local                              # API + app on port 8787
 ```
 
-Open <http://localhost:8787>. Offline reload needs the service worker, so test it on the built app (port 8787), not the Vite dev server.
+Offline reload needs the service worker, so test it on the built app (port 8787), not the Vite dev server.
 
 <details>
 <summary><b>All scripts</b></summary>
@@ -172,7 +174,7 @@ Open <http://localhost:8787>. Offline reload needs the service worker, so test i
 | `npm run format`       | Prettier                                                                 |
 | `npm run build:vercel` | Vercel Build Output API bundle (see [Deployment](#-deployment))          |
 
-E2E tests start their own server on port 8799 (in-memory database, simulation on) and use the installed Google Chrome. Set `E2E_CHANNEL=bundled` to use Playwright's Chromium (`npx playwright install chromium`) or `E2E_CHANNEL=msedge` for Edge. `E2E_BASE_URL=http://localhost:8787` runs the specs against an already-running server instead.
+E2E tests start their own server on port 8799 (in-memory database, simulation on) and use the installed Google Chrome. Set `E2E_CHANNEL=bundled` to use Playwright's Chromium (`npx playwright install chromium`) or `E2E_CHANNEL=msedge` for Edge. `E2E_BASE_URL=<url>` runs the specs against an already-running server instead.
 
 </details>
 
