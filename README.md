@@ -29,11 +29,24 @@ npm run dev:server   # API + built app on http://localhost:8787
 npm run dev:web      # optional: Vite dev server on http://localhost:5173 (proxies /api)
 npm test             # unit, API, benchmark and web sync integration tests
 npm run bench        # baseline vs WebPulse, 3 seeds (about 2 min); writes docs/benchmark/
+npm run e2e          # build, then Playwright: offline, simulation, conflicts, axe a11y, mobile
 npm run typecheck
 npm run lint
 ```
 
 Offline reload needs the service worker, so test it on the built app (port 8787), not the Vite dev server.
+
+E2E tests start their own server on port 8799 (in-memory database, simulation on) and use the
+installed Google Chrome; set `E2E_CHANNEL=bundled` to use Playwright's Chromium (`npx playwright
+install chromium`) or `E2E_CHANNEL=msedge` for Edge.
+
+## Deploy
+
+One Node service serves the API and the built app. [`render.yaml`](render.yaml) is a Render
+Blueprint (build `npm ci --include=dev && npm run build`, start `npm start`, health check
+`/api/health`). Set `DATABASE_URL` to a hosted Postgres such as Neon or Supabase
+(`?sslmode=require`); migrations run on start. Without it the server uses PGlite on ephemeral
+disk, which is fine for a demo but loses data on restart.
 
 ## Measured results
 
@@ -42,21 +55,22 @@ scenario and the same scripted workload of one task write every 500 ms. Faults a
 server for real. Full tables: [degrading-network](docs/benchmark/results-degrading-network.md),
 [flaky-commute](docs/benchmark/results-flaky-commute.md). Method: [methodology](docs/benchmark/methodology.md).
 
-| 3 seeds per scenario (1 Dec 2026)                          | Reactive baseline | WebPulse                  |
+| 3 seeds per scenario (re-run 1 Dec)                        | Reactive baseline | WebPulse                  |
 | ---------------------------------------------------------- | ----------------- | ------------------------- |
-| Writes lost, degrading-network (of 420)                    | 144               | **0**                     |
+| Writes lost, degrading-network (of 420)                    | 143               | **0**                     |
 | Writes lost, flaky-commute (of 264)                        | 110               | **0**                     |
 | Duplicated writes                                          | 0                 | **0**                     |
 | Final-state mismatches vs user intent (both scenarios)     | 124               | **0**                     |
-| Time users waited on the network, degrading-network        | 218.4 s           | **0 s**                   |
-| Backlog drain after reconnect (mean)                       | no queue          | 7.5 s / 4.3 s             |
-| Offline-first engaged before the outage, degrading-network | n/a               | 3 of 3 runs, 14.8 s ahead |
+| Time users waited on the network, degrading-network        | 219.4 s           | **0 s**                   |
+| Backlog drain after reconnect (mean)                       | no queue          | 7.4 s / 5.2 s             |
+| Offline-first engaged before the outage, degrading-network | n/a               | 3 of 3 runs, 16.8 s ahead |
 
 Forecast quality is scored separately, from the same runs' samples replayed in time order. On
-degrading-network: precision 100% (15/15 warnings), recall 33% per prediction (15/45), 0 false
-alarms in 29 quiet predictions, 3 of 3 events warned with a mean lead of 5.0 s. On flaky-commute,
-3 of 7 events had no warning: those were outages that started without any warning signs. These
-are simulated scenarios; the numbers show the mechanism works, not real-world accuracy.
+degrading-network: precision 100% (17/17 warnings), recall 37% per prediction (17/46), 0 false
+alarms in 29 quiet predictions, 4 of 4 events warned with a mean lead of 7.8 s. On flaky-commute,
+3 of 6 events had no warning: those were outages that started without any warning signs. These
+are simulated scenarios; the numbers show the mechanism works, not real-world accuracy. Runs are
+timed in real wall-clock time, so exact counts shift slightly between re-runs (e.g. 143 vs 144 lost).
 
 ## Judge demo (about 3 minutes)
 

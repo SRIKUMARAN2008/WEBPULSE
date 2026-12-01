@@ -22,7 +22,8 @@
     "format:check": "prettier --check .",
     "dev:web": "npm run dev -w @webpulse/web",
     "build": "npm run build -w @webpulse/web",
-    "bench": "tsx apps/server/scripts/bench.ts"
+    "bench": "tsx apps/server/scripts/bench.ts",
+    "e2e": "npm run build && npm run e2e -w @webpulse/web"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

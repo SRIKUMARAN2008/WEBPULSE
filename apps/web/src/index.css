@@ -7,7 +7,8 @@
   --color-line: #22324e;
   --color-ink: #e6edf7;
   --color-muted: #93a4bd;
-  --color-faint: #64748b;
+  /* >= 4.5:1 on bg, surface and surface-2 (WCAG AA body text). */
+  --color-faint: #8090a8;
   --color-accent: #22d3ee;
 
   --color-mode-healthy: #34d399;

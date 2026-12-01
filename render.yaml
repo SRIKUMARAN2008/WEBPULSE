@@ -1,0 +1,32 @@
+# Render Blueprint: one Node web service serving the API and the built web app.
+# Database: set DATABASE_URL to a hosted Postgres (e.g. Neon or Supabase, with sslmode=require).
+# Without it the service falls back to embedded PGlite on ephemeral disk (data lost on restart).
+services:
+  - type: web
+    name: webpulse
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SIMULATION_ENABLED
+        value: 'true'
+      - key: SIM_HANG_MS
+        value: '15000'
+      - key: TRUST_PROXY
+        value: '1'
+      - key: LOG_REQUESTS
+        value: 'false'
+      - key: WEB_DIST
+        value: ../web/dist
+      - key: PGLITE_DIR
+        value: /tmp/webpulse-pglite
