@@ -18,6 +18,7 @@ export function registerServiceWorker(): void {
       useApp.setState({ updateAvailable: true });
     },
     onOfflineReady() {
+      useApp.setState({ offlineReady: true });
       logEvent('info', 'App shell cached: WebPulse now reloads with no network');
     },
     onRegisterError(error: unknown) {
@@ -26,7 +27,13 @@ export function registerServiceWorker(): void {
   });
   // A restarted worker forgets the strategy, so re-send it whenever a worker takes control.
   navigator.serviceWorker.addEventListener('controllerchange', () => sendStrategy(currentStrategy));
-  navigator.serviceWorker.ready.then(() => sendStrategy(currentStrategy)).catch(() => undefined);
+  navigator.serviceWorker.ready
+    .then(() => {
+      sendStrategy(currentStrategy);
+      // A worker that is already active has finished precaching the app shell.
+      useApp.setState({ offlineReady: true });
+    })
+    .catch(() => undefined);
 }
 
 function sendStrategy(strategy: CacheStrategy): void {

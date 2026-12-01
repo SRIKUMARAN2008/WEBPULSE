@@ -17,7 +17,8 @@ import {
 import { useMemo, useState } from 'react';
 import { Card, EmptyState, fmtAgo, Metric, PageHeader } from '../components/ui';
 import { editOnAnotherDevice, resolveConflict, retryOp, syncTick } from '../lib/sync';
-import { logEvent, useApp } from '../stores/app';
+import { reportError, syncFeedback, toast } from '../components/toast';
+import { useApp } from '../stores/app';
 
 interface ConflictGroup {
   entityType: EntityType;
@@ -61,10 +62,13 @@ const fieldsOf = (e: Record<string, unknown> | null | undefined, type: EntityTyp
       : { title: e.title, body: e.body }
     : null;
 
-function report(action: string) {
-  return (err: unknown) =>
-    logEvent('warning', `${action} failed: ${err instanceof Error ? err.message : String(err)}`);
-}
+const report = reportError;
+
+const RESOLVED: Record<'keep-mine' | 'keep-server' | 'merge', string> = {
+  'keep-mine': 'Kept your version',
+  'keep-server': 'Kept the server version',
+  merge: 'Merged note saved',
+};
 
 const show = (v: unknown) =>
   v === undefined ? '—' : typeof v === 'string' ? v : JSON.stringify(v);
@@ -147,7 +151,9 @@ function ConflictCard({ group }: { group: ConflictGroup }) {
   });
   const lastError = group.ops.find((o) => o.lastError)?.lastError;
   const run = (kind: 'keep-mine' | 'keep-server') =>
-    resolveConflict(group.entityType, group.entityId, { kind }).catch(report('Resolve'));
+    resolveConflict(group.entityType, group.entityId, { kind })
+      .then(() => toast(RESOLVED[kind], { body: 'It syncs on the next push.' }))
+      .catch(report('Resolve'));
 
   return (
     <li className="rounded-2xl border border-mode-critical/30 bg-mode-critical/[0.03] p-4">
@@ -227,7 +233,9 @@ function ConflictCard({ group }: { group: ConflictGroup }) {
               resolveConflict(group.entityType, group.entityId, {
                 kind: 'merge',
                 payload: { title: mergeTitle.trim(), body: mergeBody },
-              }).catch(report('Merge'))
+              })
+                .then(() => toast(RESOLVED.merge, { body: 'It syncs on the next push.' }))
+                .catch(report('Merge'))
             }
           >
             Save merged note
@@ -288,7 +296,14 @@ function DemoConflict() {
                 picked.type === 'note'
                   ? { body: `Edited on another device at ${new Date().toLocaleTimeString()}` }
                   : { title: `${picked.title} (other device)` },
-              ).catch(report('Remote edit'))
+              )
+                .then(() =>
+                  toast('Changed on the server', {
+                    tone: 'info',
+                    body: 'Now edit the same item here to create a conflict.',
+                  }),
+                )
+                .catch(report('Remote edit'))
             }
           >
             <Smartphone className="h-4 w-4" aria-hidden />
@@ -377,7 +392,14 @@ export default function SyncCenter() {
           </>
         }
         actions={
-          <button className="btn btn-primary" onClick={() => syncTick(true).catch(report('Sync'))}>
+          <button
+            className="btn btn-primary"
+            onClick={() =>
+              syncTick(true)
+                .then(() => syncFeedback(useApp.getState().sync.unsettled))
+                .catch(report('Sync'))
+            }
+          >
             <RefreshCw className="h-4 w-4" aria-hidden />
             Sync now
           </button>

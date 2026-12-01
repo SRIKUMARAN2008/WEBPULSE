@@ -1,6 +1,6 @@
 import type { NetworkMode, RiskCategory } from '@webpulse/core';
 import type { LucideIcon } from 'lucide-react';
-import type { PointerEvent, ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 
 export const MODE_STYLE: Record<
   NetworkMode,
@@ -256,3 +256,46 @@ export function fmtAgo(t: number | null, now = Date.now()): string {
 
 export const fmtTime = (t: number): string =>
   new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+const reducedMotion = () =>
+  typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * A number that eases to each new value instead of jumping, so live readings read as a signal
+ * rather than flicker. Renders `fallback` for null.
+ */
+export function AnimatedNumber({
+  value,
+  format = (v) => String(Math.round(v)),
+  fallback = '—',
+  duration = 450,
+}: {
+  value: number | null;
+  format?: (v: number) => string;
+  fallback?: string;
+  duration?: number;
+}) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    if (value === null || from.current === null || reducedMotion()) {
+      from.current = value;
+      setShown(value);
+      return;
+    }
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - k, 3);
+      const v = a + (value - a) * eased;
+      from.current = v;
+      setShown(v);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, duration]);
+  return <>{shown === null ? fallback : format(shown)}</>;
+}

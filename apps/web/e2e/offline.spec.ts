@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addTask, modeBadge, openApp, taskRow } from './helpers';
+import { addTask, modeBadge, openApp, taskRow, waitForOfflineReady } from './helpers';
 
 test('tasks created offline are kept and sync when the network returns', async ({
   page,
@@ -9,6 +9,7 @@ test('tasks created offline are kept and sync when the network returns', async (
 
   const online = await addTask(page, 'Online task');
   await expect(online.getByText('synced')).toBeVisible({ timeout: 30_000 });
+  await waitForOfflineReady(page);
 
   await context.setOffline(true);
   const offline = await addTask(page, 'Written offline');

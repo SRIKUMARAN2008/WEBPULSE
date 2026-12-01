@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   ListTodo,
   Menu,
+  Search,
   Settings2,
   X,
   type LucideIcon,
@@ -16,7 +17,9 @@ import { NavLink, useLocation } from 'react-router';
 import { setAnnouncer } from '../lib/runtime';
 import { applyUpdate } from '../lib/sw-client';
 import { useApp } from '../stores/app';
-import { fmtAgo, fmtMs, fmtPct, MODE_HEX, MODE_STYLE, ModeBadge, SimBadge } from './ui';
+import { CommandPalette, MOD_KEY, useCommandPalette } from './CommandPalette';
+import { Toaster } from './toast';
+import { AnimatedNumber, fmtAgo, MODE_HEX, MODE_STYLE, ModeBadge, SimBadge } from './ui';
 
 interface NavItem {
   to: string;
@@ -131,14 +134,21 @@ function StatusPill() {
     <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5 text-sm">
       <span className="num hidden text-xs text-muted sm:inline" title="Smoothed latency">
         <span className="text-faint">lat </span>
-        {fmtMs(evaluation.features.ewmaLatencyMs)}
+        <AnimatedNumber
+          value={evaluation.features.ewmaLatencyMs}
+          format={(v) => `${Math.round(v)} ms`}
+        />
       </span>
       <span
         className="num hidden text-xs text-muted sm:inline"
         title="Forecast risk for the next 15 s"
       >
         <span className="text-faint">risk </span>
-        {p.status === 'OK' ? fmtPct(p.risk) : 'n/a'}
+        {p.status === 'OK' ? (
+          <AnimatedNumber value={p.risk} format={(v) => `${Math.round(v * 100)}%`} />
+        ) : (
+          'n/a'
+        )}
       </span>
       {unsettled > 0 && (
         <NavLink
@@ -206,6 +216,7 @@ function DeviceCard() {
   const unsettled = useApp((s) => s.sync.unsettled);
   const lastSuccessAt = useApp((s) => s.sync.lastSuccessAt);
   const online = useApp((s) => s.browserOnline);
+  const offlineReady = useApp((s) => s.offlineReady);
   const [, tick] = useState(0);
   useEffect(() => {
     const id = setInterval(() => tick((n) => n + 1), 5000);
@@ -224,6 +235,20 @@ function DeviceCard() {
         <span className="text-faint">waiting to sync</span>
       </div>
       <div className="mt-1 text-faint">last sync {fmtAgo(lastSuccessAt)}</div>
+      <div
+        className="mt-2.5 flex items-center gap-1.5 border-t border-line pt-2.5 text-faint"
+        title={
+          offlineReady
+            ? 'The app shell is cached: WebPulse opens with no network.'
+            : 'Caching the app shell so it can open offline…'
+        }
+      >
+        <span
+          className={`h-1.5 w-1.5 rounded-full ${offlineReady ? 'bg-mode-healthy' : 'animate-pulse bg-faint'}`}
+          aria-hidden
+        />
+        {offlineReady ? 'Opens offline' : 'Preparing offline copy…'}
+      </div>
     </div>
   );
 }
@@ -319,6 +344,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const updateAvailable = useApp((s) => s.updateAvailable);
   const mode = useApp((s) => s.evaluation?.mode);
   const [menuOpen, setMenuOpen] = useState(false);
+  const palette = useCommandPalette();
   const { pathname } = useLocation();
   const current = ALL_ITEMS.find((i) =>
     i.to === '/' ? pathname === '/' : pathname.startsWith(i.to),
@@ -383,7 +409,18 @@ export function Shell({ children }: { children: ReactNode }) {
               </span>
               <span className="truncate text-ink">{current?.label ?? 'Not found'}</span>
             </div>
-            <div className="ml-auto">
+            <button
+              className="group ml-auto flex h-9 items-center gap-2.5 rounded-lg border border-line bg-surface/60 px-2.5 text-sm text-faint transition-colors hover:border-line-strong hover:text-muted md:ml-6 md:w-64 xl:w-80"
+              onClick={() => palette.setOpen(true)}
+              aria-keyshortcuts="Control+K Meta+K"
+            >
+              <Search className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="sr-only md:not-sr-only">Search or run a command…</span>
+              <kbd className="kbd ml-auto hidden md:inline" aria-hidden>
+                {MOD_KEY} K
+              </kbd>
+            </button>
+            <div className="md:ml-auto">
               <StatusPill />
             </div>
           </div>
@@ -408,6 +445,8 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="sr-only" aria-live="polite" role="status">
         {announcement}
       </div>
+      <CommandPalette open={palette.open} onClose={() => palette.setOpen(false)} />
+      <Toaster />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { startRuntime } from './lib/runtime';
 import { registerServiceWorker } from './lib/sw-client';
 import Overview from './pages/Overview';
 import './lib/settings';
+import { startTour } from './lib/tour';
 import { logEvent } from './stores/app';
 
 const Workspace = lazy(() => import('./pages/Workspace'));
@@ -45,6 +46,7 @@ function Loading() {
 }
 
 registerServiceWorker();
+startTour();
 startRuntime().catch((err: unknown) => {
   logEvent('warning', `Startup failed: ${err instanceof Error ? err.message : String(err)}`);
 });

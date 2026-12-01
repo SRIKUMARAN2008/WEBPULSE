@@ -1,5 +1,5 @@
 import type { NetworkMode, PredictionOk } from '@webpulse/core';
-import { useId, useState, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import type { HistoryPoint } from '../stores/app';
 import { fmtTime, MODE_HEX, MODE_STYLE, RISK_HEX } from './ui';
 
@@ -108,6 +108,29 @@ export function RiskGauge({ prediction }: { prediction: PredictionOk }) {
 }
 
 /* ------------------------------------------------------------------ shared */
+
+/**
+ * The chart's drawing width in SVG units: its rendered width, clamped to [min, max]. On a phone
+ * the chart is drawn narrower instead of being scaled down, so its labels stay readable.
+ */
+export function useChartWidth<T extends HTMLElement>(
+  max = 640,
+  min = 320,
+): [RefObject<T | null>, number] {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(max);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([entry]) => {
+      const w = Math.round(entry!.contentRect.width);
+      if (w > 0) setWidth(Math.max(min, Math.min(max, w)));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [max, min]);
+  return [ref, width];
+}
 
 /** Nearest index in a sorted time array. */
 function nearest(times: number[], t: number): number {
@@ -272,7 +295,7 @@ interface TimelineProps {
  */
 export function NetworkTimeline({ points, windowMs = 120_000 }: TimelineProps) {
   const id = useId();
-  const width = 640;
+  const [box, width] = useChartWidth<HTMLDivElement>();
   const pad = { l: 44, r: 10 };
   const latTop = 8;
   const latH = 130;
@@ -299,7 +322,7 @@ export function NetworkTimeline({ points, windowMs = 120_000 }: TimelineProps) {
   const h = hover.idx !== null ? visible[hover.idx] : undefined;
 
   return (
-    <div className="relative">
+    <div className="relative" ref={box}>
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="h-auto w-full touch-none select-none"

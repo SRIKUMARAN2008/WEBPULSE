@@ -68,7 +68,8 @@ Requires Node.js 20+.
 npm install
 cp apps/server/.env.example apps/server/.env   # simulation on, PGlite, serves the built app
 npm run build        # build the web app (apps/web/dist)
-npm run dev:server   # API + built app on http://localhost:8787
+npm run dev:server   # API + built app on http://localhost:8787 (uses .env.local, e.g. Neon, if present)
+npm run dev:local    # the same, but always embedded PGlite: never touches a hosted database
 npm run dev:web      # optional: Vite dev server on http://localhost:5173 (proxies /api)
 npm test             # unit, API, benchmark and web sync integration tests
 npm run bench        # baseline vs WebPulse, 3 seeds (about 2 min); writes docs/benchmark/
@@ -142,6 +143,12 @@ are simulated scenarios; the numbers show the mechanism works, not real-world ac
 timed in real wall-clock time, so exact counts shift slightly between re-runs (e.g. 143 vs 144 lost).
 
 ## Judge demo (about 3 minutes)
+
+The **Overview** has a five-step demo guide that ticks each step off as the app observes it, and
+the forecast chart under the network state draws the next 15 seconds ahead of "now": the dashed
+projection and its uncertainty cone, against the degradation threshold. Press **Ctrl K** (**⌘ K** on
+a Mac) anywhere for the command menu: run a scenario, drop the connection, sync, or type any text to
+add it as a task.
 
 1. Open **Workspace** and add a couple of tasks and a note. They show `synced` within a few seconds.
 2. Open **Simulation Lab**, press **Simulate this tab**, then **Run** `degrading-network`.

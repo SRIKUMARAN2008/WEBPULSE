@@ -56,6 +56,8 @@ interface AppState {
   ops: QueuedOp[];
   sync: SyncState;
   updateAvailable: boolean;
+  /** The service worker has the app shell cached, so a reload works with no network. */
+  offlineReady: boolean;
 }
 
 const HISTORY_LIMIT = 300;
@@ -92,6 +94,7 @@ export const useApp = create<AppState>(() => ({
     compression: { raw: 0, sent: 0, requests: 0 },
   },
   updateAvailable: false,
+  offlineReady: false,
 }));
 
 export function logEvent(kind: EventKind, message: string, t = Date.now()): void {

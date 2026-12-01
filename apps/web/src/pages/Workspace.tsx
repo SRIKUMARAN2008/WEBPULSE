@@ -13,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { reportError, syncFeedback } from '../components/toast';
 import { Card, EmptyState, fmtAgo, PageHeader } from '../components/ui';
 import { formatBytes } from '../lib/context';
 import type { LocalNote, LocalTask, MediaIndexItem } from '../lib/db';
@@ -21,7 +22,7 @@ import { search, type SearchOutcome } from '../lib/search';
 import { syncTick } from '../lib/sync';
 import { DeferredError } from '../lib/transport';
 import { createEntity, deleteEntity, updateEntity } from '../lib/workspace';
-import { logEvent, opStatusByEntity, useApp } from '../stores/app';
+import { opStatusByEntity, useApp } from '../stores/app';
 
 type SyncBadge = 'pending' | 'conflict' | 'failed' | undefined;
 
@@ -50,8 +51,7 @@ function Badge({ status }: { status: SyncBadge }) {
 }
 
 function useErrorReporter() {
-  return (action: string) => (err: unknown) =>
-    logEvent('warning', `${action} failed: ${err instanceof Error ? err.message : String(err)}`);
+  return reportError;
 }
 
 function SyncStatus() {
@@ -90,7 +90,14 @@ function SyncStatus() {
       title="Sync"
       icon={RefreshCw}
       aside={
-        <button className="btn btn-sm" onClick={() => syncTick(true).catch(report('Sync'))}>
+        <button
+          className="btn btn-sm"
+          onClick={() =>
+            syncTick(true)
+              .then(() => syncFeedback(useApp.getState().sync.unsettled))
+              .catch(report('Sync'))
+          }
+        >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden />
           Sync now
         </button>

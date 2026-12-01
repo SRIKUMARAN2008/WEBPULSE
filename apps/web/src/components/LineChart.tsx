@@ -1,6 +1,6 @@
 import type { NetworkMode } from '@webpulse/core';
 import { useId } from 'react';
-import { areaPath, ChartTooltip, linePath, ModeBand, useChartHover } from './charts';
+import { areaPath, ChartTooltip, linePath, ModeBand, useChartHover, useChartWidth } from './charts';
 
 export interface Series {
   label: string;
@@ -26,7 +26,7 @@ interface Props {
  */
 export function LineChart({ title, times, series, yMax, formatY, modes, height = 190 }: Props) {
   const id = useId();
-  const width = 640;
+  const [box, width] = useChartWidth<HTMLDivElement>();
   const pad = { l: 46, r: 10, t: 10, b: modes ? 24 : 12 };
   const start = times[0] ?? 0;
   const end = times[times.length - 1] ?? 1;
@@ -48,7 +48,7 @@ export function LineChart({ title, times, series, yMax, formatY, modes, height =
 
   return (
     <figure>
-      <div className="relative">
+      <div className="relative" ref={box}>
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="h-auto w-full touch-none select-none"

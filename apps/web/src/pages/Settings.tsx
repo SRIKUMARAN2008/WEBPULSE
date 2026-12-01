@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { Card, fmtMs, fmtPct, MODE_STYLE, PageHeader } from '../components/ui';
 import { openWebPulseDb } from '../lib/db';
 import { getSimInfo } from '../lib/sim';
+import { resetTour, useTour } from '../lib/tour';
 import {
   DEFAULT_SETTINGS,
   resetSettings,
@@ -19,6 +20,7 @@ import {
   useSettings,
   type Settings as S,
 } from '../lib/settings';
+import { reportError, toast } from '../components/toast';
 import { logEvent, useApp } from '../stores/app';
 
 function NumberField(props: {
@@ -78,6 +80,7 @@ async function exportData(): Promise<void> {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   logEvent('info', 'Exported local data (without the workspace token)');
+  toast('Export downloaded', { body: 'Tasks, notes, queue and measurements; no token.' });
 }
 
 async function clearLocalData(unsettled: number): Promise<void> {
@@ -185,6 +188,7 @@ const FIELDS: {
 export default function Settings() {
   const s = useSettings();
   const unsettled = useApp((st) => st.sync.unsettled);
+  const tourDismissed = useTour((st) => st.dismissed);
   const [simEnabled, setSimEnabled] = useState<boolean | null>(null);
   const set = (patch: Partial<S>) => updateSettings(patch);
   const changed = (Object.keys(DEFAULT_SETTINGS) as (keyof S)[]).some(
@@ -318,28 +322,37 @@ export default function Settings() {
             Controlled by <code>SIMULATION_ENABLED</code> on the server. Simulated samples are
             labelled SIMULATED everywhere they appear.
           </p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm">
+            <span>
+              <span className="font-medium">Three-minute demo guide</span>
+              <span className="block text-xs text-muted">
+                {tourDismissed ? 'Hidden from the Overview.' : 'Shown on the Overview.'}
+              </span>
+            </span>
+            <button
+              className="btn btn-sm"
+              onClick={() => {
+                resetTour();
+                toast('Demo guide restarted', {
+                  tone: 'info',
+                  body: 'It is back on the Overview.',
+                });
+              }}
+            >
+              Restart the guide
+            </button>
+          </div>
         </Card>
 
         <Card title="Data on this device" icon={HardDrive}>
           <div className="flex flex-wrap gap-2">
-            <button
-              className="btn"
-              onClick={() =>
-                exportData().catch((e: unknown) =>
-                  logEvent('warning', `Export failed: ${String(e)}`),
-                )
-              }
-            >
+            <button className="btn" onClick={() => exportData().catch(reportError('Export'))}>
               <Download className="h-4 w-4" aria-hidden />
               Export JSON
             </button>
             <button
               className="btn btn-danger"
-              onClick={() =>
-                clearLocalData(unsettled).catch((e: unknown) =>
-                  logEvent('warning', `Clear failed: ${String(e)}`),
-                )
-              }
+              onClick={() => clearLocalData(unsettled).catch(reportError('Clear'))}
             >
               <Trash2 className="h-4 w-4" aria-hidden />
               Clear local data…

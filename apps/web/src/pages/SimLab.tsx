@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { NetworkTimeline, TimelineLegend } from '../components/charts';
+import { ForecastHorizon } from '../components/ForecastHorizon';
 import { EventList } from '../components/panels';
 import {
   Card,
@@ -391,6 +392,11 @@ export default function SimLab() {
           className="xl:col-span-2"
           aside={evaluation ? <ModeBadge mode={evaluation.mode} /> : null}
         >
+          {evaluation && (
+            <div className="mb-5 border-b border-line pb-5">
+              <ForecastHorizon evaluation={evaluation} history={history} height={170} />
+            </div>
+          )}
           <NetworkTimeline points={history} />
           <TimelineLegend />
         </Card>
