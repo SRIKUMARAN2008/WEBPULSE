@@ -806,7 +806,6 @@ export default function Workspace() {
   return (
     <>
       <PageHeader
-        eyebrow="Work · offline-first"
         title="Workspace"
         description="Tasks and notes save to this device instantly and sync in the background. Pull the network plug: nothing is lost."
       />

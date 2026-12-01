@@ -357,7 +357,6 @@ export default function Benchmark() {
   return (
     <>
       <PageHeader
-        eyebrow="Lab · head to head"
         title="Benchmark"
         description="The same seeded network failure, the same workload, three clients: a conventional reactive app, the same offline queue without prediction, and WebPulse. Then we count what actually reached the server."
       />

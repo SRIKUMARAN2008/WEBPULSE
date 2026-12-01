@@ -372,9 +372,8 @@ export default function Analytics() {
   return (
     <>
       <PageHeader
-        eyebrow="Monitor · last 5 minutes"
         title="Analytics"
-        description="Every measurement, forecast and decision WebPulse made, on one time axis. Hover a chart to read exact values."
+        description="Every measurement, forecast and decision WebPulse made in the last 5 minutes, on one time axis. Hover a chart to read exact values."
         actions={anySimulated ? <SimBadge /> : null}
       />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">

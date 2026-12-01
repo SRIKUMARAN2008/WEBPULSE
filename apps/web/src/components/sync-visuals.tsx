@@ -96,7 +96,7 @@ export function SyncPipeline() {
   const status: Record<FlowState, { text: string; icon?: LucideIcon }> = {
     idle: { text: 'All changes are on the server' },
     active: { text: `Sending ${queued} change${queued === 1 ? '' : 's'}…` },
-    paused: { text: 'Sync paused — changes stay safe on this device', icon: CloudOff },
+    paused: { text: 'Sync paused. Changes stay safe on this device', icon: CloudOff },
     blocked: {
       text: `${problems} change${problems === 1 ? '' : 's'} need${problems === 1 ? 's' : ''} your decision`,
       icon: AlertTriangle,

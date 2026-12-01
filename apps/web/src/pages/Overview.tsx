@@ -14,6 +14,7 @@ import { DemoGuide } from '../components/DemoGuide';
 import { ForecastHorizon } from '../components/ForecastHorizon';
 import { AdaptationPanel, EventList } from '../components/panels';
 import {
+  ALERT_MODES,
   AnimatedNumber,
   Card,
   fmtMs,
@@ -90,7 +91,6 @@ export default function Overview() {
 
   const header = (
     <PageHeader
-      eyebrow="Monitor · live"
       title="Network overview"
       description="WebPulse measures every request, forecasts the next few seconds and changes how the app behaves before the connection fails."
       actions={
@@ -132,7 +132,7 @@ export default function Overview() {
               <div className="min-w-0">
                 <div className="flex items-center gap-3.5">
                   <span
-                    className={`h-3 w-3 shrink-0 rounded-full ${mode.dot} ${mode.text} animate-pulse-dot`}
+                    className={`h-3 w-3 shrink-0 rounded-full ${mode.dot} ${mode.text} ${ALERT_MODES.has(evaluation.mode) ? 'animate-pulse-dot' : ''}`}
                     aria-hidden
                   />
                   {/* Keyed on the mode, so the entrance replays on every change. A failure lands

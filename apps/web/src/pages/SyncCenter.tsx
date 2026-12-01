@@ -501,7 +501,6 @@ export default function SyncCenter() {
   return (
     <>
       <PageHeader
-        eyebrow="Work · sync queue"
         title="Sync Center"
         description={
           <>

@@ -152,7 +152,6 @@ export default function SimLab() {
 
   const header = (
     <PageHeader
-      eyebrow="Lab · fault injection"
       title="Simulation Lab"
       description="Break the network on purpose and watch WebPulse predict, adapt and recover. Faults are injected by the server into this tab's requests only."
       actions={sessionId ? <SimBadge /> : null}

@@ -205,7 +205,6 @@ export default function Settings() {
   return (
     <>
       <PageHeader
-        eyebrow="System · this device"
         title="Settings"
         description="Tune how eagerly WebPulse predicts and adapts. Saved on this device; changes apply within a second."
         actions={
