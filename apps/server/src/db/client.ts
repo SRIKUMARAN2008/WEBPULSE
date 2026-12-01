@@ -1,4 +1,3 @@
-import { PGlite } from '@electric-sql/pglite';
 import pg from 'pg';
 
 export interface Queryable {
@@ -15,6 +14,9 @@ export interface Db extends Queryable {
 }
 
 export async function createPgliteDb(dataDir: string): Promise<Db> {
+  // Loaded on demand: hosted deployments (DATABASE_URL set) never need PGlite or its WASM files,
+  // which lets the serverless bundle leave it out.
+  const { PGlite } = await import('@electric-sql/pglite');
   const lite = dataDir === 'memory' ? await PGlite.create() : await PGlite.create(dataDir);
   return {
     kind: 'pglite',
@@ -41,10 +43,10 @@ export async function createPgliteDb(dataDir: string): Promise<Db> {
   };
 }
 
-export function createPostgresDb(connectionString: string): Db {
+export function createPostgresDb(connectionString: string, options: { max?: number } = {}): Db {
   const pool = new pg.Pool({
     connectionString,
-    max: 10,
+    max: options.max ?? 10,
     // Neon scales idle computes to zero; the first connection after that can take a few seconds.
     connectionTimeoutMillis: 15_000,
     idleTimeoutMillis: 30_000,
@@ -102,8 +104,12 @@ export function createPostgresDb(connectionString: string): Db {
   };
 }
 
-export async function createDb(options: { databaseUrl?: string; pgliteDir: string }): Promise<Db> {
+export async function createDb(options: {
+  databaseUrl?: string;
+  pgliteDir: string;
+  poolMax?: number;
+}): Promise<Db> {
   return options.databaseUrl
-    ? createPostgresDb(options.databaseUrl)
+    ? createPostgresDb(options.databaseUrl, { max: options.poolMax })
     : createPgliteDb(options.pgliteDir);
 }

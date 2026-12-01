@@ -6,6 +6,7 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      '.vercel/**',
       '**/dev-dist/**',
       '**/coverage/**',
       'docs/plan-src/**',

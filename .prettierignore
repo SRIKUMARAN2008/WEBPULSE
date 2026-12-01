@@ -6,3 +6,4 @@ docs/plan-src
 package-lock.json
 READINESS_CHECKLIST.md
 dev-dist
+.vercel/

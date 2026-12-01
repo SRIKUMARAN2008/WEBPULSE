@@ -23,11 +23,13 @@
     "dev:web": "npm run dev -w @webpulse/web",
     "build": "npm run build -w @webpulse/web",
     "bench": "tsx apps/server/scripts/bench.ts",
-    "e2e": "npm run build && npm run e2e -w @webpulse/web"
+    "e2e": "npm run build && npm run e2e -w @webpulse/web",
+    "build:vercel": "node scripts/build-vercel.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^5.2.0",
     "prettier": "^3.10.1",

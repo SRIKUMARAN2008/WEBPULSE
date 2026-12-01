@@ -20,3 +20,5 @@ SNH 26.jpeg
 .claude/settings.local.json
 dev-dist/
 .neon
+# Vercel build output and local link
+.vercel/
