@@ -199,7 +199,7 @@ function CtaPanel() {
     <section aria-labelledby="try" className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
       <div
         data-rise
-        className="relative isolate overflow-hidden rounded-[28px] border border-line bg-surface px-6 pb-20 pt-16 text-center md:px-12 md:pb-28 md:pt-24"
+        className="relative isolate overflow-hidden rounded-[28px] border border-line bg-surface px-6 pb-32 pt-16 text-center md:px-12 md:pb-40 md:pt-24"
       >
         {/* Graph-paper grid fading out from the centre, and the mode colour pooling at the base. */}
         <div
@@ -224,7 +224,7 @@ function CtaPanel() {
         <svg
           viewBox="0 0 1000 120"
           preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-x-0 bottom-6 -z-10 h-24 w-full md:bottom-10 md:h-28"
+          className="pointer-events-none absolute inset-x-0 bottom-4 -z-10 h-24 w-full md:bottom-6 md:h-28"
           style={{
             maskImage: 'linear-gradient(90deg, transparent, black 15%, black 85%, transparent)',
             WebkitMaskImage:
@@ -369,7 +369,7 @@ function SiteFooter() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-5 text-[13px] text-faint">
           <span>Built for SNH&apos;26 (SNH-WD-04). MIT licence.</span>
-          <span>No accounts, no tracking. Your data stays on this device.</span>
+          <span>Edits save on this device first, then sync.</span>
         </div>
       </div>
 
@@ -555,7 +555,13 @@ export default function Landing() {
               </p>
             </div>
             <div className="min-w-0 lg:col-span-8">
-              <div className="scroll-thin overflow-x-auto">
+              {/* Focusable so keyboard users can scroll it when the table is wider than the screen. */}
+              <div
+                className="scroll-thin overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-accent"
+                tabIndex={0}
+                role="region"
+                aria-label="Benchmark results table"
+              >
                 <table className="data-table max-sm:text-[13px]">
                   <caption className="sr-only">
                     Benchmark results, degrading-network scenario

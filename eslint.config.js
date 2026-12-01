@@ -11,6 +11,10 @@ export default tseslint.config(
       '**/coverage/**',
       'docs/planning/plan.html',
       '**/node_modules/**',
+      // Local-only output, gitignored: Playwright traces and agent worktrees.
+      '**/test-results/**',
+      '**/playwright-report/**',
+      '.claude/**',
     ],
   },
   js.configs.recommended,
