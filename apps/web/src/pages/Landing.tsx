@@ -183,7 +183,11 @@ export default function Landing() {
                 <Reveal delay={i * 0.08} className="card h-full">
                   <div className="flex items-center gap-3">
                     <span className="grid h-9 w-9 place-items-center rounded-lg border border-line-strong bg-surface-3">
-                      <s.icon className="h-4 w-4 text-[var(--mode)]" strokeWidth={1.75} aria-hidden />
+                      <s.icon
+                        className="h-4 w-4 text-[var(--mode)]"
+                        strokeWidth={1.75}
+                        aria-hidden
+                      />
                     </span>
                     <span className="num text-xs text-faint">0{i + 1}</span>
                   </div>
