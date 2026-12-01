@@ -48,7 +48,7 @@ Browser (apps/web)                                   Server (apps/server)
 5. Confidence = sample factor × stability (falls with jitter / latency).
 6. Fewer than 5 samples in the long window → `INSUFFICIENT_EVIDENCE`.
 
-Weights are hand-set and tuned against seeded scenarios with the evaluator. There is no trained model.
+Weights and thresholds are hand-set from first principles (see `DEFAULT_HEURISTIC_CONFIG` in `heuristic.ts`). They were written before the simulation scenarios and the evaluator existed and have not been changed since, so they are not fitted to the benchmark scenarios. The evaluator only scores the forecast; it is not used to tune it. There is no trained model.
 
 ## Modes
 
