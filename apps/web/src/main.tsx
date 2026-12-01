@@ -1,7 +1,7 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router';
-import { Intro } from './components/Intro';
+import { IntroGate } from './components/IntroGate';
 import { Shell } from './components/Shell';
 import { LoaderSpinner } from './components/ui/loaders-spinner';
 import './index.css';
@@ -56,7 +56,7 @@ startRuntime().catch((err: unknown) => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Intro />
+    <IntroGate />
     <BrowserRouter>
       <Routes>
         {/* The landing page stands outside the dashboard shell. */}

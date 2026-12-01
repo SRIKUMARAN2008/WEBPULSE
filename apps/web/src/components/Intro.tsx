@@ -1,7 +1,7 @@
 import { Play, Volume2, VolumeX } from 'lucide-react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LoaderSpinner } from '@/components/ui/loaders-spinner';
+import { BOOT_LINES, BootContent, OVERLAY_CLASS, skipIntro } from '@/components/IntroGate';
 import {
   canAutoplay,
   INTRO_BEATS_S,
@@ -21,24 +21,16 @@ import {
  * "Enter with sound" option, and the choice is remembered. Later visits play straight through,
  * with sound only if it was chosen (and the browser allows it; otherwise the gate asks again).
  * Skippable at any time with the button or Escape.
+ *
+ * Lazy-loaded through IntroGate, which shows a static copy of the boot screen until this arrives.
  */
 
 type Phase = 'boot' | 'gate' | 'play' | 'done';
 
+/** Minimum boot-screen time, counted from navigation start (this chunk loads a little later). */
 const BOOT_MIN_MS = 1400;
 const TAGLINE_S = 3.6;
 const END_S = 5.4;
-const BOOT_LINES = [
-  'Measuring latency…',
-  'Warming up the predictor…',
-  'Priming the offline cache…',
-];
-
-/** Automated browsers (the e2e suite) and `?nointro` skip straight to the app. */
-function skipIntro(): boolean {
-  if (typeof window === 'undefined') return true;
-  return navigator.webdriver || new URLSearchParams(location.search).has('nointro');
-}
 
 function waitForLoad(): Promise<void> {
   if (document.readyState === 'complete') return Promise.resolve();
@@ -96,7 +88,8 @@ export function Intro() {
     let cancelled = false;
     const cycle = window.setInterval(() => setLine((l) => (l + 1) % BOOT_LINES.length), 600);
     const fonts = document.fonts?.ready ?? Promise.resolve();
-    void Promise.all([new Promise((r) => setTimeout(r, BOOT_MIN_MS)), waitForLoad(), fonts]).then(
+    const minWait = Math.max(0, BOOT_MIN_MS - performance.now());
+    void Promise.all([new Promise((r) => setTimeout(r, minWait)), waitForLoad(), fonts]).then(
       () => {
         if (cancelled) return;
         const { muted, chosen } = useSound.getState();
@@ -147,14 +140,15 @@ export function Intro() {
           role="dialog"
           aria-modal="true"
           aria-label="WebPulse intro"
-          className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-bg px-4"
+          className={OVERLAY_CLASS}
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 1.04, filter: 'blur(10px)' }}
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
           <div className="pointer-events-none absolute inset-0 bg-dots opacity-60" aria-hidden />
 
-          <AnimatePresence mode="wait">
+          {/* initial={false}: the static boot screen is already showing, so don't fade it in again. */}
+          <AnimatePresence mode="wait" initial={false}>
             {phase === 'boot' && (
               <motion.div
                 key="boot"
@@ -164,16 +158,7 @@ export function Intro() {
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.35 }}
               >
-                <div className="relative grid place-items-center">
-                  <LoaderSpinner size={64} borderWidth={3} duration={0.9} className="text-accent" />
-                  <img src="/icon.svg" alt="" className="absolute h-8 w-8" />
-                </div>
-                <div>
-                  <p className="display text-xl font-semibold">WebPulse</p>
-                  <p className="mt-1 font-mono text-xs text-faint" aria-live="polite">
-                    {BOOT_LINES[line]}
-                  </p>
-                </div>
+                <BootContent line={line} />
               </motion.div>
             )}
 
@@ -341,3 +326,5 @@ export function Intro() {
     </AnimatePresence>
   );
 }
+
+export default Intro;

@@ -1,11 +1,11 @@
-import { motion, useReducedMotion } from 'motion/react';
-import type { ReactNode } from 'react';
-import { cn } from '@/lib/utils';
+import { clsx } from 'clsx';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 /**
  * Rises and fades its content in the first time it scrolls into view. For sections that start
- * below the fold, where the mount-time `rise` animation would play unseen. With reduced motion
- * it renders a plain div.
+ * below the fold, where the mount-time `rise` animation would play unseen. An IntersectionObserver
+ * plus a CSS transition (`.reveal` in index.css), so the eagerly loaded Overview page doesn't need
+ * an animation library. With reduced motion the content is simply shown.
  */
 export function Reveal({
   children,
@@ -16,17 +16,32 @@ export function Reveal({
   className?: string;
   delay?: number;
 }) {
-  const still = useReducedMotion();
-  if (still) return <div className={className}>{children}</div>;
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(() => typeof IntersectionObserver === 'undefined');
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || shown) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        setShown(true);
+        io.disconnect();
+      },
+      { threshold: 0.15 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shown]);
+
   return (
-    <motion.div
-      className={cn(className)}
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.6, delay, ease: [0.16, 1, 0.3, 1] }}
+    <div
+      ref={ref}
+      className={clsx('reveal', className)}
+      data-shown={shown ? '' : undefined}
+      style={delay ? { transitionDelay: `${delay}s` } : undefined}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

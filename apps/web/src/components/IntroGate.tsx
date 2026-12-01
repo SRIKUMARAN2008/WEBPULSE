@@ -1,0 +1,73 @@
+import { lazy, Suspense, useState } from 'react';
+import { LoaderSpinner } from '@/components/ui/loaders-spinner';
+
+/*
+ * The eager part of the intro. The animated intro (and the motion library it needs) is a lazy
+ * chunk, so it stays out of the main bundle and downloads alongside the app instead of in front
+ * of it. Until it arrives, a static copy of its boot screen covers the page; the intro then takes
+ * over that same screen without fading it in again.
+ */
+
+export const BOOT_LINES = [
+  'Measuring latency…',
+  'Warming up the predictor…',
+  'Priming the offline cache…',
+];
+
+/** Classes of the full-screen overlay, shared with the intro so the hand-over is seamless. */
+export const OVERLAY_CLASS =
+  'fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-bg px-4';
+
+/** Automated browsers (the e2e suite) and `?nointro` skip straight to the app. */
+export function skipIntro(): boolean {
+  if (typeof window === 'undefined') return true;
+  return navigator.webdriver || new URLSearchParams(location.search).has('nointro');
+}
+
+/** Spinner, logo and status line of the boot screen. */
+export function BootContent({ line }: { line: number }) {
+  return (
+    <>
+      <div className="relative grid place-items-center">
+        <LoaderSpinner size={64} borderWidth={3} duration={0.9} className="text-accent" />
+        <img src="/icon.svg" alt="" className="absolute h-8 w-8" />
+      </div>
+      <div>
+        <p className="display text-xl font-semibold">WebPulse</p>
+        <p className="mt-1 font-mono text-xs text-faint" aria-live="polite">
+          {BOOT_LINES[line]}
+        </p>
+      </div>
+    </>
+  );
+}
+
+const Intro = lazy(() => import('./Intro'));
+
+function StaticBoot() {
+  return (
+    <div
+      data-sfx="off"
+      role="dialog"
+      aria-modal="true"
+      aria-label="WebPulse intro"
+      aria-busy="true"
+      className={OVERLAY_CLASS}
+    >
+      <div className="pointer-events-none absolute inset-0 bg-dots opacity-60" aria-hidden />
+      <div className="flex flex-col items-center gap-5 text-center">
+        <BootContent line={0} />
+      </div>
+    </div>
+  );
+}
+
+export function IntroGate() {
+  const [skip] = useState(skipIntro);
+  if (skip) return null;
+  return (
+    <Suspense fallback={<StaticBoot />}>
+      <Intro />
+    </Suspense>
+  );
+}
