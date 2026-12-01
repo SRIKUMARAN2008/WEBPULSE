@@ -163,14 +163,17 @@ function StatusPill() {
       {unsettled > 0 && (
         <NavLink
           to="/sync"
-          className="chip border-mode-degraded/40 bg-mode-degraded/10 text-mode-degraded hover:bg-mode-degraded/20"
+          className="chip fx-overshoot border-mode-degraded/40 bg-mode-degraded/10 text-mode-degraded hover:bg-mode-degraded/20"
           title="Local changes waiting to sync"
         >
           {unsettled} pending
         </NavLink>
       )}
       {simulated && <SimBadge />}
-      <ModeBadge mode={evaluation.mode} />
+      {/* Keyed on the mode so each change pops the new badge in. */}
+      <span key={evaluation.mode} className="fx-overshoot">
+        <ModeBadge mode={evaluation.mode} />
+      </span>
     </div>
   );
 }
@@ -187,7 +190,7 @@ function Banner() {
         : `Connection is back. Validating it, then syncing ${unsettled} queued change(s) in small batches.`;
   return (
     <div
-      className={`flex items-center gap-2.5 border-t px-4 py-2 text-sm sm:px-6 ${MODE_STYLE[mode].border} ${MODE_STYLE[mode].bg} ${MODE_STYLE[mode].text}`}
+      className={`flex items-center gap-2.5 border-t px-4 py-2 text-sm sm:px-6 ${mode === 'RECOVERING' ? 'fx-sweep' : ''} ${MODE_STYLE[mode].border} ${MODE_STYLE[mode].bg} ${MODE_STYLE[mode].text}`}
       role="status"
     >
       <span

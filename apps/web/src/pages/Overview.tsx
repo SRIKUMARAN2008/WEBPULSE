@@ -135,9 +135,16 @@ export default function Overview() {
                     className={`h-3 w-3 shrink-0 rounded-full ${mode.dot} ${mode.text} animate-pulse-dot`}
                     aria-hidden
                   />
+                  {/* Keyed on the mode, so the entrance replays on every change. A failure lands
+                      with an impact shake; losing the network entirely also glitches the word. */}
                   <span
                     key={evaluation.mode}
-                    className={`display mode-word text-5xl font-semibold leading-none sm:text-6xl ${mode.text}`}
+                    data-text={mode.label}
+                    className={`display mode-word text-5xl font-semibold leading-none sm:text-6xl ${mode.text} ${
+                      evaluation.mode === 'CRITICAL' || evaluation.mode === 'OFFLINE'
+                        ? 'fx-impact'
+                        : ''
+                    } ${evaluation.mode === 'OFFLINE' ? 'fx-glitch' : ''}`}
                   >
                     {mode.label}
                   </span>

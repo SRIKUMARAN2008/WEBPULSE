@@ -50,7 +50,11 @@ function ToastItem({ t }: { t: Toast }) {
     <li
       className={`toast pointer-events-auto flex w-full items-start gap-3 rounded-xl border border-line-strong bg-surface-2/95 p-3 pr-2 shadow-[0_12px_40px_-12px_rgb(0_0_0/0.7)] backdrop-blur-xl ${t.leaving ? 'toast-leave' : ''}`}
     >
-      <span className={`mt-px grid h-6 w-6 shrink-0 place-items-center rounded-full ${s.ring}`}>
+      <span
+        className={`mt-px grid h-6 w-6 shrink-0 place-items-center rounded-full ${s.ring} ${
+          t.tone === 'success' ? `fx-burst ${s.text}` : ''
+        }`}
+      >
         <s.icon className={`h-3.5 w-3.5 ${s.text}`} strokeWidth={2.25} aria-hidden />
       </span>
       <div className="min-w-0 flex-1 py-0.5">

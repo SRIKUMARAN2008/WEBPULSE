@@ -1,0 +1,216 @@
+/*
+ * Event motion: effects that play once, when something actually happens to the network or the
+ * sync queue. Nothing here loops for decoration. Each effect is a class that replays whenever
+ * its element re-mounts (the components key them on the state they report).
+ *
+ *   .fx-impact     impact shake: the network just failed (CRITICAL / OFFLINE)
+ *   .fx-glitch     a short signal-loss glitch on text; needs data-text={same text}
+ *   .fx-overshoot  pops in past its size and settles: a new mode badge, a new pending chip
+ *   .fx-sweep      a light sweep across the element while work is in progress (sync replay)
+ *   .fx-burst      a ring and sparks around an icon: the work finished (everything synced)
+ *
+ * All of it is off with reduced motion: the global rule in index.css removes animations, and
+ * the effects are also declared only under no-preference, so their pseudo-elements never show.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Impact shake. Uses `translate`, not `transform`, so it composes with an entrance animation
+     on the same element (the mode word's `mode-in`). */
+  .fx-impact {
+    animation:
+      mode-in 0.45s var(--ease-out-expo) both,
+      fx-impact 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) 0.05s both;
+  }
+  @keyframes fx-impact {
+    10%,
+    90% {
+      translate: -1px 0;
+    }
+    20%,
+    80% {
+      translate: 3px 0;
+    }
+    30%,
+    50%,
+    70% {
+      translate: -6px 0;
+    }
+    40%,
+    60% {
+      translate: 6px 0;
+    }
+    to {
+      translate: 0 0;
+    }
+  }
+
+  /* Glitch: two offset, colour-split copies of the text, cut into slices that jump for ~0.6s
+     and then disappear, leaving the real text untouched. */
+  .fx-glitch {
+    position: relative;
+  }
+  .fx-glitch::before,
+  .fx-glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .fx-glitch::before {
+    color: #22d3ee;
+    animation: fx-glitch-a 0.65s steps(1, end) 0.05s both;
+  }
+  .fx-glitch::after {
+    color: #f43f5e;
+    animation: fx-glitch-b 0.65s steps(1, end) 0.05s both;
+  }
+  @keyframes fx-glitch-a {
+    0% {
+      opacity: 0.85;
+      clip-path: inset(10% 0 62% 0);
+      translate: -5px 0;
+    }
+    20% {
+      clip-path: inset(55% 0 18% 0);
+      translate: 4px 0;
+    }
+    40% {
+      clip-path: inset(28% 0 48% 0);
+      translate: -3px 0;
+    }
+    60% {
+      clip-path: inset(72% 0 4% 0);
+      translate: 6px 0;
+    }
+    80% {
+      clip-path: inset(40% 0 40% 0);
+      translate: -2px 0;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes fx-glitch-b {
+    0% {
+      opacity: 0.85;
+      clip-path: inset(66% 0 8% 0);
+      translate: 5px 0;
+    }
+    20% {
+      clip-path: inset(6% 0 70% 0);
+      translate: -4px 0;
+    }
+    40% {
+      clip-path: inset(44% 0 30% 0);
+      translate: 3px 0;
+    }
+    60% {
+      clip-path: inset(18% 0 58% 0);
+      translate: -6px 0;
+    }
+    80% {
+      clip-path: inset(82% 0 2% 0);
+      translate: 2px 0;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* Overshoot: scales a little past full size and springs back. */
+  .fx-overshoot {
+    display: inline-flex;
+    animation: fx-overshoot 0.5s cubic-bezier(0.34, 1.7, 0.64, 1) both;
+  }
+  @keyframes fx-overshoot {
+    from {
+      opacity: 0;
+      scale: 0.6;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
+  /* Light sweep: a soft diagonal highlight that crosses the element every 2.2s while it is shown.
+     Only used on the "syncing" banner, which disappears once the queue has drained. */
+  .fx-sweep {
+    position: relative;
+    overflow: hidden;
+  }
+  .fx-sweep::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 35%,
+      color-mix(in oklab, currentColor 22%, transparent) 50%,
+      transparent 65%
+    );
+    translate: -100% 0;
+    animation: fx-sweep 2.2s ease-in-out infinite;
+  }
+  @keyframes fx-sweep {
+    0% {
+      translate: -100% 0;
+    }
+    60%,
+    100% {
+      translate: 100% 0;
+    }
+  }
+
+  /* Burst: an expanding ring plus eight sparks, drawn by two pseudo-elements around the icon. */
+  .fx-burst {
+    position: relative;
+  }
+  .fx-burst::before,
+  .fx-burst::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+  }
+  .fx-burst::before {
+    border: 1.5px solid currentColor;
+    animation: fx-burst-ring 0.6s var(--ease-out-expo) 0.1s both;
+  }
+  .fx-burst::after {
+    --spark: radial-gradient(circle, currentColor 0 1.5px, transparent 2px);
+    background:
+      var(--spark) 50% 0 / 4px 4px no-repeat,
+      var(--spark) 50% 100% / 4px 4px no-repeat,
+      var(--spark) 0 50% / 4px 4px no-repeat,
+      var(--spark) 100% 50% / 4px 4px no-repeat,
+      var(--spark) 12% 12% / 4px 4px no-repeat,
+      var(--spark) 88% 12% / 4px 4px no-repeat,
+      var(--spark) 12% 88% / 4px 4px no-repeat,
+      var(--spark) 88% 88% / 4px 4px no-repeat;
+    animation: fx-burst-sparks 0.7s var(--ease-out-expo) 0.1s both;
+  }
+  @keyframes fx-burst-ring {
+    from {
+      scale: 0.8;
+      opacity: 0.9;
+    }
+    to {
+      scale: 2.1;
+      opacity: 0;
+    }
+  }
+  @keyframes fx-burst-sparks {
+    from {
+      scale: 0.7;
+      opacity: 1;
+    }
+    to {
+      scale: 2.4;
+      opacity: 0;
+    }
+  }
+}

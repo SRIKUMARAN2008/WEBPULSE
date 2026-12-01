@@ -5,6 +5,7 @@ import { IntroGate } from './components/IntroGate';
 import { Shell } from './components/Shell';
 import { LoaderSpinner } from './components/ui/loaders-spinner';
 import './index.css';
+import './motion-fx.css';
 import { startRuntime } from './lib/runtime';
 import { installSoundEffects } from './lib/sound';
 import { registerServiceWorker } from './lib/sw-client';
