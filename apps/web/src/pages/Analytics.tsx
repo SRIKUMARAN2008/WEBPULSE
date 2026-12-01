@@ -269,6 +269,7 @@ export default function Analytics() {
         <div className="grid min-w-0 gap-4">
           <Card title="Latency (ms)" icon={ChartSpline}>
             <LineChart
+              variant="glow"
               title="Latency over the last five minutes"
               times={times}
               modes={modes}
@@ -315,6 +316,7 @@ export default function Analytics() {
       <div className="stagger grid gap-4 lg:grid-cols-2">
         <Card title="Prediction history" icon={Radar}>
           <LineChart
+            variant="glow"
             title="Forecast risk and confidence over the last five minutes"
             times={times}
             modes={modes}
