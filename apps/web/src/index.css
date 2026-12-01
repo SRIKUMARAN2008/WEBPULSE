@@ -6,7 +6,7 @@
 /*
  * WebPulse design tokens: an instrument panel at night.
  * Neutral graphite surfaces so the six network-mode colours are the only loud thing on screen;
- * one periwinkle "signal" accent for interaction. All text tokens are >= 4.5:1 on every surface.
+ * a cool off-white "phosphor" accent for interaction, so chrome never competes with the modes. All text tokens are >= 4.5:1 on every surface.
  */
 @theme {
   --color-bg: #08090e;
@@ -18,7 +18,7 @@
   --color-ink: #eceef4;
   --color-muted: #a3a8ba;
   --color-faint: #8b90a4;
-  --color-accent: #8ea2ff;
+  --color-accent: #d3dae6;
   --color-accent-ink: #0b0e1c;
 
   --color-mode-healthy: #34d399;
@@ -161,11 +161,8 @@
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
   }
   .btn-primary {
-    @apply border-transparent bg-accent text-accent-ink hover:bg-[#a3b3ff] hover:border-transparent;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.35),
-      0 0 0 1px color-mix(in oklab, var(--color-accent) 60%, transparent),
-      0 6px 20px -6px color-mix(in oklab, var(--color-accent) 60%, transparent);
+    @apply border-transparent bg-ink text-accent-ink hover:border-transparent hover:bg-white;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
   }
   .btn-ghost {
     @apply border-transparent bg-transparent shadow-none hover:bg-surface-3;
@@ -177,7 +174,8 @@
     @apply min-h-8 gap-1.5 rounded-md px-2.5 py-1 text-xs;
   }
   .btn[aria-pressed='true']:not(.btn-primary) {
-    @apply border-accent/60 bg-accent/12 text-ink;
+    @apply border-line-strong bg-surface-3 text-ink;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
   }
 
   .chip {
@@ -321,8 +319,8 @@
   box-shadow: none;
 }
 
-/* LineChart's `glow` variant: the Peak chart look. A near-black panel lit from its bottom edge in
-   the chart colour (--glow), with a rim of light along the bottom and a slow breath. */
+/* LineChart's `glow` variant: the Peak chart look, the one place colour is allowed to be rich.
+   A near-black panel lit from its bottom edge in the chart colour (--glow). */
 .glow-chart {
   isolation: isolate;
   overflow: hidden;
@@ -427,8 +425,7 @@
   width: 45%;
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--beam) 70%, #fff);
-  box-shadow: 0 0 10px 1px color-mix(in oklab, var(--beam) 70%, transparent);
+  background: linear-gradient(90deg, transparent, var(--beam));
   animation: beam-run 2.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
 }
 @keyframes beam-run {
@@ -445,7 +442,7 @@
   }
 }
 
-/* Pipeline node: lit nodes take their colour and glow softly. */
+/* Pipeline node: lit nodes take their colour on the icon and a tinted hairline, nothing more. */
 .flow-node {
   color: var(--color-faint);
   transition:
@@ -456,25 +453,11 @@
 .flow-node[data-lit] {
   color: var(--node);
   border-color: color-mix(in oklab, var(--node) 40%, var(--color-line));
-  background:
-    radial-gradient(
-      circle at 50% 120%,
-      color-mix(in oklab, var(--node) 22%, transparent),
-      transparent 70%
-    ),
-    var(--color-surface-2);
-  box-shadow:
-    0 0 0 4px color-mix(in oklab, var(--node) 8%, transparent),
-    0 8px 24px -8px color-mix(in oklab, var(--node) 55%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  background: var(--color-surface-3);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
 }
 
-/* Border beam: a short arc of light that circles a card's border. */
-@property --beam-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
+/* Border beam: a tinted hairline on a card that is actively working. Static, no orbiting light. */
 .border-beam {
   position: absolute;
   inset: -1px;
@@ -482,57 +465,29 @@
   border-radius: inherit;
   padding: 1px;
   pointer-events: none;
-  background: conic-gradient(
-    from var(--beam-angle),
-    transparent 0 70%,
-    color-mix(in oklab, var(--beam) 70%, transparent) 86%,
-    #fff 90%,
-    transparent 94%
-  );
+  background: color-mix(in oklab, var(--beam) 35%, transparent);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  animation: beam-spin 4.5s linear infinite;
-}
-@keyframes beam-spin {
-  to {
-    --beam-angle: 360deg;
-  }
 }
 
 /* Pill buttons for quick starters and search suggestions. */
 .pill-btn {
   @apply inline-flex min-h-7 items-center gap-1.5 rounded-full border border-line bg-surface-2/70 px-2.5 py-1 text-xs text-muted;
   @apply transition-[color,border-color,background-color,transform] duration-150;
-  @apply hover:border-accent/50 hover:bg-accent/10 hover:text-ink active:scale-[0.97];
+  @apply hover:border-line-strong hover:bg-surface-3 hover:text-ink active:scale-[0.97];
 }
 
-/* Stat tile: a soft glow in its tone colour from the top-right corner. */
+/* Stat tile: a plain surface; its tone shows only in the figure, not as a wash. */
 .stat-tile[data-tone] {
-  background:
-    radial-gradient(
-      120% 90% at 100% 0%,
-      color-mix(in oklab, var(--tone) 12%, transparent),
-      transparent 60%
-    ),
-    color-mix(in oklab, var(--color-bg) 40%, transparent);
-  border-color: color-mix(in oklab, var(--tone) 22%, var(--color-line));
+  background: color-mix(in oklab, var(--color-bg) 40%, transparent);
 }
 
-/* Ghost rows in empty tables breathe gently so the area reads as waiting, not broken. */
+/* Ghost rows in empty tables sit dimmed so the area reads as waiting, not broken. */
 .ghost-row {
-  animation: ghost-breathe 2.8s ease-in-out infinite;
-}
-@keyframes ghost-breathe {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
+  opacity: 0.55;
 }
 
 /* Scroll-into-view rise for <Reveal>; data-shown is set once by an IntersectionObserver. */

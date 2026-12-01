@@ -106,12 +106,6 @@ export function SyncPipeline() {
   return (
     <div className="relative overflow-hidden rounded-xl border border-line bg-bg/50 px-3 pb-4 pt-6 sm:px-6">
       <div className="bg-dots pointer-events-none absolute inset-0 [mask-image:radial-gradient(70%_80%_at_50%_45%,black,transparent)]" />
-      <div
-        className="pointer-events-none absolute inset-x-0 -bottom-16 h-32 opacity-60 blur-2xl transition-colors duration-700"
-        style={{
-          background: `radial-gradient(50% 50% at 50% 50%, color-mix(in oklab, ${color} 30%, transparent), transparent)`,
-        }}
-      />
       <div className="relative flex items-start justify-center">
         <FlowNode
           icon={Laptop}
@@ -202,10 +196,7 @@ export function ProgressRing({
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - v)}
-          style={{
-            transition: 'stroke-dashoffset 0.6s var(--ease-out-expo)',
-            filter: `drop-shadow(0 0 4px color-mix(in oklab, ${color} 60%, transparent))`,
-          }}
+          style={{ transition: 'stroke-dashoffset 0.6s var(--ease-out-expo)' }}
         />
       </svg>
       {children && (
@@ -237,10 +228,6 @@ export function IllustratedEmpty({
     'relative grid h-12 w-12 place-items-center rounded-xl border border-line bg-surface-2 shadow-lg shadow-black/40 ring-1 ring-white/[0.04] transition duration-500 ease-out';
   return (
     <div className="group relative overflow-hidden rounded-xl border border-dashed border-line px-4 py-8 text-center transition-colors duration-300 hover:border-line-strong hover:bg-surface-2/30">
-      <div
-        className="pointer-events-none absolute left-1/2 top-4 h-24 w-48 -translate-x-1/2 rounded-full opacity-40 blur-2xl transition-opacity duration-500 group-hover:opacity-70"
-        style={{ background: `color-mix(in oklab, ${tone} 22%, transparent)` }}
-      />
       <div className="relative isolate flex justify-center" aria-hidden>
         <span
           className={`${tile} left-2.5 top-1.5 -rotate-6 group-hover:-translate-x-4 group-hover:-translate-y-0.5 group-hover:-rotate-12`}

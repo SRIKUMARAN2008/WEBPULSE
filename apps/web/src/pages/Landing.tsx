@@ -126,7 +126,7 @@ function LivePreview() {
       <div className="grid h-full place-items-center p-6 text-center" aria-busy="true">
         <div>
           <p className="eyebrow">Live, this tab</p>
-          <p className="display mt-2 text-2xl font-semibold text-muted">Gathering evidence…</p>
+          <p className="display mt-2 text-2xl font-medium text-muted">Gathering evidence…</p>
           <p className="mt-1 text-sm text-faint">The first readings arrive in a few seconds.</p>
         </div>
       </div>
@@ -145,9 +145,7 @@ function LivePreview() {
               className={`h-2.5 w-2.5 shrink-0 rounded-full ${mode.dot} ${ALERT_MODES.has(evaluation.mode) ? 'animate-pulse-dot' : ''}`}
               aria-hidden
             />
-            <span
-              className={`display text-4xl font-semibold leading-none md:text-5xl ${mode.text}`}
-            >
+            <span className={`display text-4xl font-medium leading-none md:text-5xl ${mode.text}`}>
               {mode.label}
             </span>
           </div>
@@ -201,7 +199,7 @@ function CtaPanel() {
         data-rise
         className="relative isolate overflow-hidden rounded-[28px] border border-line bg-surface px-6 pb-20 pt-16 text-center md:px-12 md:pb-28 md:pt-24"
       >
-        {/* Graph-paper grid fading out from the centre, and the mode colour pooling at the base. */}
+        {/* Graph-paper grid fading out from the centre, with the heartbeat trace along the base. */}
         <div
           className="pointer-events-none absolute inset-0 -z-10 opacity-60"
           style={{
@@ -210,14 +208,6 @@ function CtaPanel() {
             backgroundSize: '44px 44px',
             maskImage: 'radial-gradient(70% 60% at 50% 45%, black, transparent 75%)',
             WebkitMaskImage: 'radial-gradient(70% 60% at 50% 45%, black, transparent 75%)',
-          }}
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/3"
-          style={{
-            background:
-              'radial-gradient(55% 65% at 50% 100%, color-mix(in oklab, var(--mode) 22%, transparent), transparent 70%)',
           }}
           aria-hidden
         />
@@ -272,7 +262,7 @@ function CtaPanel() {
         </p>
         <h2
           id="try"
-          className="display mx-auto mt-6 max-w-3xl text-4xl font-semibold leading-[1.02] md:text-6xl"
+          className="display mx-auto mt-6 max-w-3xl text-4xl font-medium leading-[1.02] md:text-6xl"
         >
           Break the network.
           <span className="block text-muted">Lose nothing.</span>
@@ -376,7 +366,7 @@ function SiteFooter() {
       {/* Oversized wordmark, cut off by the page edge. Decorative: the brand is named above. */}
       <div className="pointer-events-none select-none overflow-hidden" aria-hidden>
         <p
-          className="display translate-y-[22%] text-center font-semibold leading-[0.8]"
+          className="display translate-y-[22%] text-center font-medium leading-[0.8]"
           style={{
             fontSize: 'clamp(4.5rem, 19vw, 17rem)',
             backgroundImage:
@@ -401,15 +391,7 @@ export default function Landing() {
   const mode = useApp((s) => s.evaluation?.mode);
 
   return (
-    <div ref={root} className="min-h-dvh overflow-x-clip">
-      <div
-        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[40rem]"
-        style={{
-          background:
-            'radial-gradient(60% 70% at 50% -10%, color-mix(in oklab, var(--mode) 8%, transparent), transparent 70%)',
-        }}
-        aria-hidden
-      />
+    <div className="min-h-dvh overflow-x-clip">
       <header className="sticky top-0 z-20 border-b border-line/60 bg-bg/70 backdrop-blur-xl">
         <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link to="/welcome" aria-label="WebPulse, back to top" className="rounded-lg">
@@ -465,7 +447,7 @@ export default function Landing() {
             <div className="mb-16 px-2 md:mb-24">
               <h1
                 data-split
-                className="display mx-auto max-w-4xl text-4xl font-semibold leading-[1.02] md:text-[4.25rem]"
+                className="display mx-auto max-w-4xl text-4xl font-medium leading-[1.02] md:text-[4.25rem]"
               >
                 <span className="block text-muted">
                   Your app should know the network is failing
@@ -503,7 +485,7 @@ export default function Landing() {
           className="scroll-mt-24 mx-auto max-w-6xl px-4 pb-28 sm:px-6"
         >
           <div data-rise className="max-w-2xl">
-            <h2 id="how" className="display text-3xl font-semibold md:text-4xl">
+            <h2 id="how" className="display text-3xl font-medium md:text-4xl">
               Four stages, on every request.
             </h2>
             <p className="mt-3 text-base leading-relaxed text-muted">
@@ -524,7 +506,7 @@ export default function Landing() {
                     aria-hidden
                   />
                   <p className="num text-xs text-faint">{String(i + 1).padStart(2, '0')}</p>
-                  <h3 className="mt-3 flex items-center gap-2 text-lg font-semibold">
+                  <h3 className="mt-3 flex items-center gap-2 text-lg font-medium">
                     <s.icon className="h-4 w-4 text-[var(--mode)]" strokeWidth={1.75} aria-hidden />
                     {s.title}
                   </h3>
@@ -541,7 +523,7 @@ export default function Landing() {
         >
           <div className="grid gap-10 lg:grid-cols-12">
             <div data-rise className="lg:col-span-4">
-              <h2 id="results" className="display text-3xl font-semibold md:text-4xl">
+              <h2 id="results" className="display text-3xl font-medium md:text-4xl">
                 What the benchmark counted.
               </h2>
               <p className="mt-3 text-base leading-relaxed text-muted">

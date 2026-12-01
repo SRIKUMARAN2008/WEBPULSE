@@ -142,11 +142,7 @@ function Readout({ items }: { items: { label: string; value: string; color: stri
             background: `color-mix(in oklab, ${it.color} 10%, transparent)`,
           }}
         >
-          <span
-            className="h-1.5 w-1.5 rounded-full"
-            style={{ background: it.color, boxShadow: `0 0 8px ${it.color}` }}
-            aria-hidden
-          />
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: it.color }} aria-hidden />
           <span className="text-muted">{it.label}</span>
           <span className="num font-medium text-ink">{it.value}</span>
         </span>
@@ -195,19 +191,12 @@ function StateTimeline({ history }: { history: HistoryPoint[] }) {
     <div>
       <div className="flex items-end justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="relative grid h-9 w-9 place-items-center" aria-hidden>
-            <span
-              className="absolute inset-0 animate-ping rounded-full opacity-30"
-              style={{ background: hex, animationDuration: '2.4s' }}
-            />
-            <span
-              className="h-3.5 w-3.5 rounded-full"
-              style={{ background: hex, boxShadow: `0 0 14px 2px ${hex}` }}
-            />
+          <span className="grid h-9 w-9 place-items-center" aria-hidden>
+            <span className="h-3 w-3 rounded-full" style={{ background: hex }} />
           </span>
           <div>
-            <div className="text-[11px] uppercase tracking-[0.14em] text-faint">Now</div>
-            <div className="display text-2xl font-semibold leading-none" style={{ color: hex }}>
+            <div className="text-xs text-faint">Now</div>
+            <div className="display text-2xl font-medium leading-none" style={{ color: hex }}>
               {MODE_STYLE[current.mode].label}
             </div>
           </div>
@@ -235,13 +224,12 @@ function StateTimeline({ history }: { history: HistoryPoint[] }) {
                   flexGrow: r.n,
                   flexBasis: 0,
                   background: `linear-gradient(to top, ${MODE_HEX[r.mode]}, color-mix(in oklab, ${MODE_HEX[r.mode]} 30%, transparent))`,
-                  boxShadow: `0 0 16px -2px color-mix(in oklab, ${MODE_HEX[r.mode]} 70%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.35)`,
+                  boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.3)',
                 }}
               >
                 {k === runs.length - 1 && (
                   <span
                     className="absolute -right-[3px] top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-white"
-                    style={{ boxShadow: `0 0 10px 3px ${MODE_HEX[r.mode]}` }}
                     aria-hidden
                   />
                 )}
@@ -263,7 +251,7 @@ function StateTimeline({ history }: { history: HistoryPoint[] }) {
               <span className="flex items-center gap-2 text-muted">
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ background: MODE_HEX[c.m], boxShadow: `0 0 8px ${MODE_HEX[c.m]}` }}
+                  style={{ background: MODE_HEX[c.m] }}
                   aria-hidden
                 />
                 {MODE_STYLE[c.m].label}
@@ -273,7 +261,7 @@ function StateTimeline({ history }: { history: HistoryPoint[] }) {
                   className="block h-full rounded-full transition-[width] duration-700"
                   style={{
                     width: `${Math.max(2, pct * 100)}%`,
-                    background: `linear-gradient(90deg, color-mix(in oklab, ${MODE_HEX[c.m]} 40%, transparent), ${MODE_HEX[c.m]})`,
+                    background: MODE_HEX[c.m],
                   }}
                 />
               </span>

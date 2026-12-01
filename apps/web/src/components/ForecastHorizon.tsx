@@ -185,15 +185,8 @@ export function ForecastHorizon({
           <rect x={xNow} y={pad.t} width={futureW} height={plotH} fill={`url(#${id}-future)`} />
           <rect x={xNow} y={pad.t} width={futureW} height={plotH} fill={`url(#${id}-hatch)`} />
           {futureW > 80 && (
-            <text
-              x={xNow + 10}
-              y={pad.t + 13}
-              fontSize="9.5"
-              letterSpacing="1.4"
-              className="num"
-              fill={LABEL_FILL}
-            >
-              NEXT {horizon} S
+            <text x={xNow + 10} y={pad.t + 13} fontSize="9.5" className="num" fill={LABEL_FILL}>
+              Next {horizon} s
             </text>
           )}
 
@@ -253,16 +246,8 @@ export function ForecastHorizon({
               stroke={degraded}
               strokeOpacity="0.4"
             />
-            <text
-              x="32"
-              y="10"
-              textAnchor="middle"
-              fontSize="8.5"
-              letterSpacing="1.2"
-              className="num"
-              fill={degraded}
-            >
-              DEGRADED
+            <text x="32" y="10" textAnchor="middle" fontSize="8.5" className="num" fill={degraded}>
+              Degraded
             </text>
           </g>
 

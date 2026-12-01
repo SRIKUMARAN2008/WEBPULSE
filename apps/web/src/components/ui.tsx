@@ -1,12 +1,6 @@
 import type { NetworkMode, RiskCategory } from '@webpulse/core';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  GlowBloom,
-  GlowStyles,
-  glowColorVars,
-  useGlowTracking,
-} from '@/components/ui/spotlight-card';
 
 export const MODE_STYLE: Record<
   NetworkMode,
@@ -99,9 +93,7 @@ export function ModeBadge({ mode, size = 'sm' }: { mode: NetworkMode; size?: 'sm
   );
 }
 
-/** Cards glow in the live network-mode colour, so the dashboard is graded by the current mode. */
-const GLOW_MODE = glowColorVars('mode');
-
+/** A quiet raised surface: hairline border, one surface step. The mode colour lives in the content. */
 export function Card({
   title,
   icon: Icon,
@@ -117,18 +109,8 @@ export function Card({
   aside?: ReactNode;
   description?: ReactNode;
 }) {
-  const glowRef = useRef<HTMLElement>(null);
-  useGlowTracking(glowRef);
   return (
-    <section
-      ref={glowRef}
-      data-glow
-      style={GLOW_MODE}
-      className={`card ${className}`}
-      aria-label={title}
-    >
-      <GlowStyles />
-      <GlowBloom />
+    <section className={`card ${className}`} aria-label={title}>
       {(title || aside) && (
         <div className="mb-4 flex min-h-7 items-center justify-between gap-3">
           {title && (
@@ -162,7 +144,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0 animate-rise">
-        <h1 className="display text-3xl font-semibold leading-none sm:text-4xl">{title}</h1>
+        <h1 className="display text-3xl font-medium leading-none sm:text-4xl">{title}</h1>
         {description && (
           <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-muted">{description}</p>
         )}
@@ -186,7 +168,7 @@ export function Stat({
   return (
     <div className="min-w-0">
       <div className="text-xs text-muted">{label}</div>
-      <div className={`num mt-1 text-xl font-medium tracking-tight ${tone ?? ''}`}>{value}</div>
+      <div className={`num mt-1 text-xl font-medium ${tone ?? ''}`}>{value}</div>
       {hint && <div className="mt-0.5 truncate text-xs text-faint">{hint}</div>}
     </div>
   );
@@ -219,8 +201,8 @@ export function Metric({
 
 export function SimBadge() {
   return (
-    <span className="chip border-mode-degraded/40 bg-mode-degraded/10 font-mono text-[10px] font-semibold tracking-[0.12em] text-mode-degraded">
-      SIMULATED
+    <span className="chip border-mode-degraded/40 bg-mode-degraded/10 font-mono text-xs font-normal text-mode-degraded">
+      Simulated
     </span>
   );
 }

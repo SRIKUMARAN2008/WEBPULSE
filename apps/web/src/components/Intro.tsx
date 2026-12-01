@@ -184,7 +184,7 @@ export function Intro() {
                 <img src="/icon.svg" alt="" className="h-16 w-16" />
                 <div>
                   <p className="eyebrow">Signal acquired</p>
-                  <h1 className="display mt-2 text-3xl font-semibold sm:text-4xl">
+                  <h1 className="display mt-2 text-3xl font-medium sm:text-4xl">
                     WebPulse is ready.
                   </h1>
                 </div>
@@ -259,7 +259,7 @@ export function Intro() {
                     <AnimatePresence>
                       {stage >= 1 && (
                         <motion.h1
-                          className="display text-6xl font-semibold tracking-tight sm:text-8xl"
+                          className="display text-6xl font-medium tracking-tight sm:text-8xl"
                           initial="hidden"
                           animate="shown"
                           variants={{ shown: { transition: { staggerChildren: 0.045 } } }}

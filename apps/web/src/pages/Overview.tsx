@@ -140,7 +140,7 @@ export default function Overview() {
                   <span
                     key={evaluation.mode}
                     data-text={mode.label}
-                    className={`display mode-word text-5xl font-semibold leading-none sm:text-6xl ${mode.text} ${
+                    className={`display mode-word text-5xl font-medium leading-none sm:text-6xl ${mode.text} ${
                       evaluation.mode === 'CRITICAL' || evaluation.mode === 'OFFLINE'
                         ? 'fx-impact'
                         : ''
@@ -203,7 +203,7 @@ export default function Overview() {
               </div>
             ) : (
               <div className="space-y-3">
-                <p className="display text-2xl font-semibold text-muted">Gathering evidence</p>
+                <p className="display text-2xl font-medium text-muted">Gathering evidence</p>
                 <ProgressBar value={p.sampleCount / p.minSamples} />
                 <p className="text-sm text-muted">
                   {p.sampleCount} of {p.minSamples} samples in the last minute. No forecast is shown
