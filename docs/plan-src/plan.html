@@ -1,0 +1,489 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WebPulse SNH26 Plan</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  :root { --navy:#0b1b2e; --ink:#1c2633; --muted:#5b6878; --line:#d7dee7; --accent:#0e7490; --accent-soft:#e6f4f7; --warn:#9a3412; --warn-soft:#fff3ea; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Inter, Arial, sans-serif; color: var(--ink); font-size: 10.2pt; line-height: 1.45; margin: 0; background:#fff; }
+  h1, h2, h3 { color: var(--navy); line-height: 1.2; }
+  h2 { font-size: 15pt; margin: 0 0 8px; padding-bottom: 5px; border-bottom: 2px solid var(--accent); break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 14px 0 5px; break-after: avoid; }
+  p { margin: 5px 0; }
+  ul, ol { margin: 4px 0 6px; padding-left: 18px; }
+  li { margin: 2px 0; }
+  code, pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.6pt; }
+  code { background: #f1f4f8; padding: 0 3px; border-radius: 3px; }
+  pre { background: #0b1b2e; color: #d9e7f2; padding: 8px 10px; border-radius: 6px; white-space: pre-wrap; margin: 6px 0; font-size: 7.9pt; line-height: 1.35; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 9.3pt; }
+  tr { break-inside: avoid; }
+  thead, tr:first-child { break-after: avoid; }
+  th, td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); color: var(--navy); font-weight: 600; }
+  section { margin-bottom: 16px; }
+  .page-break { break-before: page; }
+  section.flow { margin-top: 18px; }
+  .muted { color: var(--muted); }
+  .tag { display:inline-block; font-size: 7.8pt; font-weight:600; padding: 1px 6px; border-radius: 10px; margin-right: 4px; }
+  .tag.off { background: #0e7490; color:#fff; }
+  .tag.enh { background: #e2e8f0; color: var(--navy); }
+  .callout { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 7px 10px; margin: 8px 0; border-radius: 0 6px 6px 0; break-inside: avoid; }
+  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; break-inside: avoid; }
+  .card h3 { margin-top: 0; }
+  .cycle { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin: 6px 0; }
+  .cycle span { background: var(--navy); color:#fff; padding: 3px 9px; border-radius: 4px; font-weight:600; font-size: 9pt; }
+  .cycle i { color: var(--accent); font-style: normal; font-weight: 700; }
+  /* cover */
+  @page :first { margin: 0; }
+  .cover { height: 290mm; display:flex; flex-direction:column; justify-content:space-between; background: var(--navy); color:#e6eef6; margin: 0; padding: 30mm 22mm 20mm; overflow: hidden; }
+  .cover h1 { color:#fff; font-size: 40pt; margin: 0; letter-spacing: -0.5px; }
+  .cover .sub { color: #67d4e8; font-size: 14pt; margin-top: 6px; font-weight: 600; }
+  .cover .lede { font-size: 11.5pt; max-width: 150mm; margin-top: 18px; color:#c9d6e3; }
+  .cover table { color:#e6eef6; font-size: 10pt; max-width: 150mm; }
+  .cover td, .cover th { border-color: #24405e; }
+  .cover th { background: #12304d; color:#fff; }
+  .cover .foot { font-size: 9pt; color:#8ea3b8; }
+  .toc ol { columns: 2; font-size: 10pt; }
+  .day { border-left: 4px solid var(--accent); padding: 4px 10px; margin: 7px 0; break-inside: avoid; }
+  .day b.d { color: var(--accent); }
+  .check li { list-style: none; margin-left: -16px; }
+  .check li::before { content: "\2610  "; color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<div class="cover">
+  <div>
+    <div class="muted" style="color:#8ea3b8;letter-spacing:2px;font-size:9pt;font-weight:600;">SNH'26 · SPECTOV NATIONAL HACKATHON · WEB DEVELOPMENT TRACK</div>
+    <h1 style="margin-top:14mm;">WebPulse</h1>
+    <div class="sub">Predict. Adapt. Stay Connected.</div>
+    <p class="lede">Implementation plan and readiness pack for challenge <b>SNH-WD-04: Predictive Network-Aware Application</b>. This is a web app that measures real network conditions, forecasts short-term degradation, adapts on its own before the network fails, keeps working offline, and syncs without losing or duplicating data. Its improvement is measured against a conventional reactive app.</p>
+    <div class="cycle" style="margin-top:12px;"><span>MEASURE</span><i>→</i><span>PREDICT</span><i>→</i><span>ADAPT</span><i>→</i><span>RECOVER</span><i>→</i><span>VERIFY</span></div>
+  </div>
+  <table>
+    <tr><th>Milestone</th><th>Date (2026)</th></tr>
+    <tr><td>Registration closes</td><td>30 Nov</td></tr>
+    <tr><td>Kick-off · build starts</td><td>1 Dec</td></tr>
+    <tr><td>Build phase</td><td>1–6 Dec</td></tr>
+    <tr><td><b>Submission deadline</b></td><td><b>6 Dec</b> (target: submit by midday)</td></tr>
+    <tr><td>Evaluation</td><td>7–13 Dec</td></tr>
+    <tr><td>Winners announced</td><td>14 Dec</td></tr>
+  </table>
+  <div class="foot">Prepared 24 Nov 2026 · Individual entry · Sources: snh.hiringspectov.com (home page, Official Rules, Web Dev track page)</div>
+</div>
+
+<!-- ============ CONTENTS ============ -->
+<section class="page-break toc">
+  <h2>Contents</h2>
+  <ol>
+    <li>Hackathon at a glance</li>
+    <li>Official challenge: SNH-WD-04</li>
+    <li>Requirements: official vs enhancements</li>
+    <li>Solution overview</li>
+    <li>Technology stack &amp; key decisions</li>
+    <li>System architecture &amp; modules</li>
+    <li>Adaptation strategy</li>
+    <li>Offline workspace &amp; sync engine</li>
+    <li>Network Simulation Lab</li>
+    <li>Benchmark &amp; prediction evaluation</li>
+    <li>Application pages</li>
+    <li>Security &amp; data integrity</li>
+    <li>Testing strategy</li>
+    <li>Day-by-day schedule (1–6 Dec)</li>
+    <li>Judging criteria map</li>
+    <li>Submission checklist</li>
+    <li>Demo video script</li>
+    <li>Risk register</li>
+    <li>Prerequisites &amp; readiness</li>
+    <li>Development rules</li>
+  </ol>
+
+  <h2 style="margin-top:18px;">1. Hackathon at a glance</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Format</h3>
+      <ul>
+        <li>National, <b>individual-only</b> hackathon organised by SpectoV. Sponsors: Microsoft, AMD, HomeTroop.</li>
+        <li>Tracks: AI, App Development, <b>Web Development</b> (ours).</li>
+        <li>₹149 entry, 250 seats, first come first served.</li>
+        <li>Eligible: B.Tech, BCA, B.E., B.Sc., MCA, M.Sc., MBA, others.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Prizes (₹5.5 L pool)</h3>
+      <ul>
+        <li>Winner ₹2,00,000 · 1st runner-up ₹1,00,000 · 2nd runner-up ₹50,000.</li>
+        <li>Top 10 per track: ₹10,000 each (30 people in total).</li>
+        <li>All of the above: 6-month paid internship, with a possible full-time role (subject to selection).</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Rules that shape how we build</h3>
+  <ul>
+    <li><b>AI tools allowed.</b> We must disclose significant APIs, models, datasets and services, and be able to explain every part of the implementation.</li>
+    <li><b>Originality.</b> Plagiarism, copied projects, or older work submitted without meaningful change or disclosure means disqualification. All WebPulse code is written from 1 Dec.</li>
+    <li><b>An idea alone isn't enough.</b> "Merely presenting an idea without a functional implementation may receive limited consideration."</li>
+    <li><b>Our responsibility:</b> working links, an accessible repo and demo, backups, and meeting the deadline. Changes after 6 Dec may not be allowed.</li>
+    <li><b>IP:</b> we keep ownership. SpectoV may use public project information for promotion, so submit nothing confidential.</li>
+  </ul>
+  <h3>Judging weights</h3>
+  <table>
+    <tr><th>Technical implementation</th><th>Innovation &amp; originality</th><th>Problem solving &amp; impact</th><th>User experience</th><th>Scalability &amp; feasibility</th><th>Presentation &amp; demo</th></tr>
+    <tr><td>25%</td><td>20%</td><td>20%</td><td>15%</td><td>10%</td><td>10%</td></tr>
+  </table>
+</section>
+
+<!-- ============ OFFICIAL CHALLENGE ============ -->
+<section class="flow">
+  <h2>2. Official challenge: SNH-WD-04 "WebPulse"</h2>
+  <p><b>Problem statement (paraphrased).</b> Web apps react to network conditions: when the network slows, the app slows. Build one that anticipates degradation before it happens and restructures how it operates.</p>
+  <p><b>Challenge.</b> Predict short-term connectivity conditions and proactively modify:</p>
+  <table>
+    <tr><th>Resource loading</th><th>API calls</th><th>Sync frequency</th><th>Media quality</th><th>Data compression</th><th>Caching</th><th>Computation location</th></tr>
+  </table>
+  <p><b>Official example.</b> The system predicts degradation is likely within about 15 seconds, then proactively: downloads required resources → queues non-critical requests → compresses future payloads → switches to offline-first execution.</p>
+  <p><b>Expected output.</b> A working application demonstrating network monitoring, connectivity prediction, proactive resource management, adaptive synchronization, offline capability, and <b>measurable improvement under simulated network degradation</b>.</p>
+
+  <h2 style="margin-top:16px;">3. Requirements: official vs enhancements</h2>
+  <p class="muted">Each item is labelled by source. <span class="tag off">OFFICIAL</span> comes from the track page. <span class="tag enh">ENHANCEMENT</span> is our own product choice to score higher.</p>
+  <table>
+    <tr><th style="width:30%">Requirement</th><th style="width:14%">Source</th><th>How WebPulse satisfies it</th></tr>
+    <tr><td>Network monitoring</td><td><span class="tag off">OFFICIAL</span></td><td>Every real API request plus adaptive probes: latency, success/failure, timeouts, jitter, consecutive failures. Kept in a bounded, timestamped history.</td></tr>
+    <tr><td>Connectivity prediction (short horizon)</td><td><span class="tag off">OFFICIAL</span></td><td>Explainable statistical forecaster, 15 s horizon by default. Gives risk, category, confidence and contributing indicators, or "insufficient evidence".</td></tr>
+    <tr><td>Adapt resource loading</td><td><span class="tag off">OFFICIAL</span></td><td>Prefetch and cache warm-up of routes and data when risk rises. Non-essential panels pause.</td></tr>
+    <tr><td>Adapt API calls</td><td><span class="tag off">OFFICIAL</span></td><td>Priority transport: defer and dedupe non-critical calls, queue writes.</td></tr>
+    <tr><td>Adapt sync frequency</td><td><span class="tag off">OFFICIAL</span></td><td>Sync interval and batch size set per mode, with gradual ramp-up during recovery.</td></tr>
+    <tr><td>Adapt media quality</td><td><span class="tag off">OFFICIAL</span></td><td>Server-provided image variants (high/medium/low), chosen per mode, with real bytes saved shown.</td></tr>
+    <tr><td>Adapt data compression</td><td><span class="tag off">OFFICIAL</span></td><td>Gzip of sync payloads (CompressionStream) when risk is high. Bytes before and after are shown.</td></tr>
+    <tr><td>Adapt caching</td><td><span class="tag off">OFFICIAL</span></td><td>Service worker: stale-while-revalidate when healthy, cache-first when degraded.</td></tr>
+    <tr><td>Adapt computation location</td><td><span class="tag off">OFFICIAL</span></td><td>Search and stats run on the server when healthy and locally (IndexedDB) when degraded or offline. The UI shows where each ran.</td></tr>
+    <tr><td>Offline capability</td><td><span class="tag off">OFFICIAL</span></td><td>Installable app shell plus an IndexedDB-first workspace (tasks and notes) that works with no connection.</td></tr>
+    <tr><td>Adaptive synchronization</td><td><span class="tag off">OFFICIAL</span></td><td>Persistent operation queue, exponential backoff, idempotency keys, conflict detection.</td></tr>
+    <tr><td>Measurable improvement under simulated degradation</td><td><span class="tag off">OFFICIAL</span></td><td>Benchmark: the same seeded scenario run on a reactive baseline and on WebPulse.</td></tr>
+    <tr><td>Network Simulation Lab for judges</td><td><span class="tag enh">ENHANCEMENT</span></td><td>Real server-side fault injection with repeatable scenarios.</td></tr>
+    <tr><td>Prediction evaluation (precision, recall, F1, lead time)</td><td><span class="tag enh">ENHANCEMENT</span></td><td>Explicit event definitions, no data leakage, N/A when a metric can't be calculated.</td></tr>
+    <tr><td>Sync Center with conflict resolution</td><td><span class="tag enh">ENHANCEMENT</span></td><td>Pending, failed and conflicted ops, with keep-mine, keep-server or merge.</td></tr>
+    <tr><td>7-page developer-tool dashboard</td><td><span class="tag enh">ENHANCEMENT</span></td><td>Overview, Analytics, Workspace, Sim Lab, Sync Center, Benchmark, Settings.</td></tr>
+    <tr><td>State machine with hysteresis</td><td><span class="tag enh">ENHANCEMENT</span></td><td>Six states, with cooldowns so the mode doesn't flap.</td></tr>
+  </table>
+</section>
+
+<!-- ============ SOLUTION OVERVIEW ============ -->
+<section class="flow">
+  <h2>4. Solution overview</h2>
+  <p>Conventional web apps notice a connectivity failure only after a request has failed. WebPulse treats the network as a signal it observes all the time:</p>
+  <ol>
+    <li><b>Measure.</b> Every request goes through one transport layer that records latency, outcome and timeouts. Adaptive probes fill in when the app is idle.</li>
+    <li><b>Predict.</b> Windowed features (EWMA, trend slope, jitter, failure-rate change) feed an explainable risk score for the next <i>H</i> seconds. <i>Current state</i> and <i>forecast</i> are reported separately.</li>
+    <li><b>Adapt.</b> A policy maps state and risk to concrete behaviour across all seven official adaptation areas.</li>
+    <li><b>Recover.</b> On reconnection, connectivity is validated first. The queue then drains with backoff and idempotency, and normal mode resumes gradually.</li>
+    <li><b>Verify.</b> Server acknowledgements, an integrity diff and benchmark metrics prove nothing was lost or duplicated.</li>
+  </ol>
+  <div class="callout"><b>Judge's 3-minute path:</b> open the Simulation Lab → run "Degrading network" → watch risk climb on Overview <i>before</i> the outage → the mode switches to offline-first by itself → keep editing tasks → recovery → Sync Center shows every op acknowledged, with zero duplicates → Benchmark shows WebPulse against the baseline.</div>
+
+  <h2 style="margin-top:14px;">5. Technology stack &amp; key decisions</h2>
+  <table>
+    <tr><th>Layer</th><th>Choice</th><th>Why</th></tr>
+    <tr><td>Frontend</td><td>React · TypeScript (strict) · Vite · Tailwind · Recharts · React Router · zustand · idb</td><td>Fast builds, typed, small state library, a light IndexedDB wrapper</td></tr>
+    <tr><td>Backend</td><td>Node.js · Express · TypeScript · Zod</td><td>Simple, well known, full control over middleware for fault injection</td></tr>
+    <tr><td>Database</td><td>PostgreSQL through <code>pg</code>. Locally, <b>PGlite</b> (embedded Postgres) when no <code>DATABASE_URL</code> is set</td><td>Postgres and Docker aren't installed. PGlite runs real Postgres SQL with zero setup, and the same migrations deploy to hosted Postgres</td></tr>
+    <tr><td>Client storage</td><td>IndexedDB (local source of truth) + Service Worker (vite-plugin-pwa, injectManifest)</td><td>Offline-first, versioned caches, update prompt</td></tr>
+    <tr><td>Shared logic</td><td><code>packages/core</code>, pure TypeScript</td><td>Prediction, state machine, policy, sync engine and evaluator are unit-tested once and reused by web, server bench and CLI</td></tr>
+    <tr><td>Testing</td><td>Vitest (+ supertest, fake-indexeddb) · Playwright</td><td>Unit, API and real-browser offline E2E</td></tr>
+    <tr><td>Deploy</td><td>A single Express service serving the built SPA, plus hosted Postgres (Neon, Supabase or Render)</td><td>One URL, one service, a cheap or free tier</td></tr>
+  </table>
+  <div class="callout warn"><b>Honesty rules.</b> The forecaster is described as <i>statistical / heuristic, not ML</i>. No invented accuracy figures. Simulated measurements are labelled as simulated. Metrics show N/A when they can't be calculated reliably.</div>
+</section>
+
+<!-- ============ ARCHITECTURE ============ -->
+<section class="flow">
+  <h2>6. System architecture &amp; modules</h2>
+<pre>
+ Browser (apps/web)                                                     Server (apps/server)
+ ┌──────────────────────────────────────────────────────┐          ┌───────────────────────────────┐
+ │ UI pages ─ zustand stores                            │          │ helmet · cors · compression   │
+ │    │                                                 │          │ rate-limit · zod validation   │
+ │ Adaptive engine (tick ~1 s)                          │  HTTPS   │ ┌───────────────────────────┐ │
+ │  features → Predictor → StateMachine → Policy ───────┼──────────┼▶│ Simulation middleware     │ │
+ │    ▲                                  │              │          │ │ (delay/5xx/hang/drop,     │ │
+ │ Monitor ◀── Transport (only fetch path, timeouts,    │          │ │  seeded, per session)     │ │
+ │    probes    priority queue, sample recorder)        │          │ └───────────┬───────────────┘ │
+ │                                       │              │          │  /probe /tasks /notes /sync   │
+ │ Sync engine ◀─ Op queue (IndexedDB) ◀─ Workspace     │          │  /search /media /sim /health  │
+ │ Service Worker: precache shell, runtime cache        │          │  Postgres (pg │ PGlite)       │
+ └──────────────────────────────────────────────────────┘          └───────────────────────────────┘
+</pre>
+  <h3>Repository layout</h3>
+<pre>
+packages/core/src/
+  types.ts · schemas.ts (Zod: Task, Note, Operation, SyncPush/Pull, SimProfile, Scenario)
+  monitor/ring-buffer.ts · features.ts       bounded history → windowed features
+  prediction/predictor.ts · heuristic.ts     Predictor interface; risk, confidence, contributors, time-to-threshold
+  state/machine.ts                           HEALTHY/STABLE/DEGRADED/CRITICAL/OFFLINE/RECOVERING + hysteresis
+  adaptation/policy.ts                       mode → syncInterval, batch, compress, mediaQuality, prefetch, computeLocation
+  sync/engine.ts · backoff.ts · store.ts     QueueStore interface, backoff + jitter, idempotency, conflicts
+  evaluation/events.ts · metrics.ts          event labelling, precision/recall/F1/false-alarm/lead time
+  rng.ts                                     seeded PRNG
+apps/server/src/
+  app.ts · index.ts · config.ts              Zod-validated env
+  db/client.ts · migrate.ts · migrations/001_init.sql
+  middleware/auth.ts · simulation.ts · errors.ts · rateLimit.ts
+  routes/health · probe · workspaces · tasks · notes · sync · search · media · sim
+apps/web/src/
+  lib/transport.ts · monitor.ts · engine.ts · db.ts · sync.ts · prefetch.ts · compress.ts · media.ts
+  stores/* · components/* · pages/* · sw.ts
+</pre>
+  <h3>Prediction engine</h3>
+  <ul>
+    <li><b>Features</b> over short (about 10 s) and long (about 60 s) windows: EWMA latency, linear-regression slope, standard deviation (jitter), failure and timeout rate, change in failure rate, consecutive failures.</li>
+    <li><b>Risk</b> = logistic(weighted sum of normalised features). Each feature's contribution is returned so the UI can explain <i>why</i>.</li>
+    <li><b>Time-to-threshold:</b> the latency trend is extrapolated to estimate when it crosses the degradation threshold, giving "degradation likely within ~N s".</li>
+    <li><b>Confidence</b> grows with sample count and falls with variance. Below the minimum number of samples, it returns <code>INSUFFICIENT_EVIDENCE</code>.</li>
+    <li>Kept separate from <b>current-state detection</b>, which is rule-based on the latest window.</li>
+  </ul>
+  <h3>Database schema</h3>
+  <table>
+    <tr><th>Table</th><th>Key columns</th></tr>
+    <tr><td>workspaces</td><td>id, token_hash (SHA-256), created_at</td></tr>
+    <tr><td>tasks / notes</td><td>id (uuid), workspace_id, fields…, version int, updated_at, deleted_at (soft delete)</td></tr>
+    <tr><td>processed_ops</td><td>op_id PK (idempotency key), workspace_id, result jsonb, created_at</td></tr>
+    <tr><td>change_log</td><td>seq bigserial, workspace_id, entity_type, entity_id, version, op (pull cursor and multi-device sync)</td></tr>
+  </table>
+</section>
+
+<!-- ============ ADAPTATION ============ -->
+<section class="flow">
+  <h2>7. Adaptation strategy</h2>
+  <h3>Modes and behaviour</h3>
+  <table>
+    <tr><th>Mode</th><th>Entered when</th><th>Behaviour</th></tr>
+    <tr><td>HEALTHY</td><td>Low latency, no failures, low risk</td><td>Full functionality, sync every ~3 s, high-quality media, server-side compute</td></tr>
+    <tr><td>STABLE</td><td>Normal, but with some variance or rising risk</td><td>Normal operation, more frequent probing, prefetch armed</td></tr>
+    <tr><td>DEGRADED</td><td>High latency or failures, or risk ≥ threshold</td><td>Aggressive local saves, defer non-critical calls, sync ~10 s in batches, gzip payloads, medium media, cache-first</td></tr>
+    <tr><td>CRITICAL</td><td>Severe failures or very high risk</td><td>Offline-first: queue all writes, essential requests only, low media, local compute, user banner</td></tr>
+    <tr><td>OFFLINE</td><td>Probes fail consecutively (not just <code>navigator.onLine</code>)</td><td>Local operations only, queue persisted, pending badge, sync paused</td></tr>
+    <tr><td>RECOVERING</td><td>Probes succeed after offline or critical</td><td>Validate N successful probes, drain the queue in small batches, ramp up gradually</td></tr>
+  </table>
+  <p><b>Hysteresis:</b> escalate after <i>k</i> consecutive bad evaluations; de-escalate only after a cooldown and <i>m</i> good evaluations. This stops brief blips from making the mode flap.</p>
+  <h3>Official adaptation areas: concrete implementation</h3>
+  <table>
+    <tr><th style="width:20%">Area</th><th>Real behaviour (no label-only fakes)</th></tr>
+    <tr><td>Resource loading</td><td>When risk crosses the prefetch threshold, the service worker warms its cache with all route chunks and workspace data. Lazy and secondary panels pause in CRITICAL.</td></tr>
+    <tr><td>API calls</td><td>The transport tags each request critical, normal or background. Background requests are dropped or deferred in DEGRADED+, duplicates are deduped, and writes become queued ops.</td></tr>
+    <tr><td>Sync frequency</td><td>Interval and batch size come from the policy; backoff applies on failure.</td></tr>
+    <tr><td>Media quality</td><td><code>/api/media/:id?q=high|med|low</code> serves real variants with different byte sizes. The client picks by mode and logs bytes saved.</td></tr>
+    <tr><td>Data compression</td><td><code>CompressionStream('gzip')</code> on sync bodies with <code>Content-Encoding: gzip</code>; the server inflates them. Both sizes are recorded.</td></tr>
+    <tr><td>Caching</td><td>Service worker runtime strategy switches between stale-while-revalidate and cache-first. Authenticated API responses are never cached blindly.</td></tr>
+    <tr><td>Computation location</td><td>Search and statistics go to <code>/api/search</code> when healthy and to a local IndexedDB scan when degraded or offline. The result shows "computed: server" or "computed: local".</td></tr>
+  </table>
+
+  <h2 style="margin-top:14px;">8. Offline workspace &amp; sync engine</h2>
+  <ul>
+    <li><b>Workspace:</b> create, edit and delete tasks and notes, plus local search. IndexedDB is the local source of truth. It works after a reload with no network, thanks to the service-worker shell.</li>
+    <li><b>Operation record:</b> <code>opId</code> (UUID, idempotency key), type, entityId, payload, <code>baseVersion</code>, createdAt, retryCount, status (pending, inflight, acked, failed, conflict), lastError.</li>
+    <li><b>Push</b> <code>/api/sync/push</code>: ops are applied in order per entity. If <code>processed_ops</code> already has the opId, the stored acknowledgement is returned (no duplicate). A stale <code>baseVersion</code> returns a conflict.</li>
+    <li><b>Pull</b> <code>/api/sync/pull?since=seq</code>: changes from other devices, applied when there's no pending local op for that entity.</li>
+    <li><b>Interruption recovery:</b> on startup, <code>inflight</code> ops go back to <code>pending</code>. Idempotency makes the replay safe.</li>
+    <li><b>Single writer:</b> the Web Locks API (with a localStorage fallback) means only one tab syncs at a time. A foreground timer is used, so it doesn't depend on Background Sync.</li>
+    <li><b>Conflicts</b> are never silently overwritten. The Sync Center offers keep mine (rebased), keep server, or a manual merge for notes.</li>
+  </ul>
+</section>
+
+<!-- ============ SIM LAB + BENCHMARK ============ -->
+<section class="flow">
+  <h2>9. Network Simulation Lab</h2>
+  <ul>
+    <li><b>Real fault injection</b> in server middleware: added latency (with jitter), HTTP 503 at a set probability, hanging past the client timeout, and socket destruction for disconnection.</li>
+    <li>Applies per sim session (an <code>X-WebPulse-Sim</code> header), so the benchmark and the live app don't interfere with each other. Control routes <code>/api/sim/*</code> are exempt, so <b>Reset</b> always works.</li>
+    <li><b>Presets:</b> Normal · Increased latency · High latency · Random failures · Intermittent · Disconnect · Recovery. Sliders for latency, failure probability, timeout probability and outage duration.</li>
+    <li><b>Scripted scenarios</b> with a seeded RNG give repeatable timelines, for example healthy 15 s → ramp 15 s → flaky 10 s → outage 15 s → recovery 15 s.</li>
+    <li>Enabled only when <code>SIMULATION_ENABLED=true</code>. Every sample from a simulated session is tagged and labelled "SIMULATED" in charts.</li>
+    <li>True browser offline is also demonstrated: DevTools offline, the Wi-Fi toggle, and Playwright <code>setOffline</code>.</li>
+  </ul>
+
+  <h2 style="margin-top:14px;">10. Benchmark &amp; prediction evaluation</h2>
+  <h3>Baseline vs WebPulse</h3>
+  <p>The same seeded scenario and the same scripted workload (for example, one write every 500 ms) run against (a) a <b>reactive baseline client</b> (direct fetch, no queue, no prediction) and (b) <b>WebPulse</b>. Each run gets a separate sim session and benchmark workspace.</p>
+  <table>
+    <tr><th>Metric</th><th>Definition</th></tr>
+    <tr><td>Ops acknowledged / lost</td><td>Server-confirmed writes vs intended writes</td></tr>
+    <tr><td>Duplicates</td><td>Server rows minus unique intended entities (must be 0)</td></tr>
+    <tr><td>Data integrity</td><td>Field-level diff of final server state against expected state</td></tr>
+    <tr><td>Recovery / drain time</td><td>From connectivity restored to queue empty</td></tr>
+    <tr><td>User-blocked time</td><td>Total time the UI waited on the network for a user action</td></tr>
+  </table>
+  <h3>Prediction metrics: methodology</h3>
+  <ul>
+    <li><b>Degradation event</b> (observed, from probes): rolling p50 latency &gt; threshold, <i>or</i> failure rate &gt; 30%, <i>or</i> offline. An event starts at its first qualifying window.</li>
+    <li><b>Labelling:</b> each prediction made at time <i>t</i> while <i>not currently degraded</i> is positive if risk ≥ the threshold. It's a true positive if an event starts in (t, t+H].</li>
+    <li><b>Reported:</b> precision, recall, F1, false-alarm rate, missed events, and mean lead time (event start minus first true warning). Each comes with its sample count.</li>
+    <li><b>No leakage:</b> the evaluator streams measurements in time order, so the predictor only ever sees samples with timestamp ≤ t.</li>
+    <li>A zero denominator shows <b>N/A</b>, never a made-up number. <code>npm run bench</code> runs the same comparison headlessly for reproducible README figures.</li>
+  </ul>
+
+  <h2 style="margin-top:14px;">11. Application pages</h2>
+  <table>
+    <tr><th>Page</th><th>Contents</th></tr>
+    <tr><td>Overview</td><td>Health state, latency, failure rate, risk gauge with forecast text, trend sparkline, active mode, recent events</td></tr>
+    <tr><td>Network Analytics</td><td>Latency history, failure rate, state timeline, prediction history, adaptation timeline</td></tr>
+    <tr><td>Adaptive Workspace</td><td>Tasks and notes CRUD, search (showing where it was computed), pending badges, sync status</td></tr>
+    <tr><td>Simulation Lab</td><td>Presets, sliders, scenario runner, live measurements, predictions and adaptations</td></tr>
+    <tr><td>Sync Center</td><td>Pending, acked, failed and conflict ops, retry, conflict resolution</td></tr>
+    <tr><td>Benchmark</td><td>Run baseline vs WebPulse, metrics table, prediction metrics, methodology</td></tr>
+    <tr><td>Settings</td><td>Monitoring interval, horizon and thresholds, adaptation preferences, simulation, export and clear data</td></tr>
+  </table>
+  <p class="muted">Visual direction: a dark navy or charcoal base with restrained cyan accents and a developer-tool look. No fake terminals, glow borders or decorative animation. Accessible: focus rings, ARIA live region for state changes, AA contrast, responsive down to 360 px.</p>
+</section>
+
+<!-- ============ SECURITY + TESTING ============ -->
+<section class="flow">
+  <h2>12. Security &amp; data integrity</h2>
+  <ul>
+    <li>Anonymous workspace with a random 256-bit bearer token, stored only as a SHA-256 hash. No passwords anywhere.</li>
+    <li>Every entity query is scoped by <code>workspace_id</code> taken from the token, so a client can't reach another workspace by ID.</li>
+    <li>Zod validation of every body, query and env variable. A central error handler returns safe messages without stack traces.</li>
+    <li>helmet, a CORS allowlist, <code>express-rate-limit</code> on write and sync routes, and body size limits.</li>
+    <li>Secrets only in <code>.env</code> (git-ignored). <code>.env.example</code> is committed. No DB credentials in frontend code.</li>
+    <li>Idempotent writes, optimistic concurrency (<code>version</code>), soft deletes, and a transactional push.</li>
+    <li>Logs never include tokens or note bodies.</li>
+  </ul>
+
+  <h2 style="margin-top:14px;">13. Testing strategy</h2>
+  <table>
+    <tr><th style="width:22%">Area</th><th>Cases</th><th style="width:16%">Tool</th></tr>
+    <tr><td>Monitoring</td><td>Success, slow, failure, timeout, intermittent; ring-buffer bounds</td><td>Vitest</td></tr>
+    <tr><td>Prediction</td><td>Stable network, rising latency, high failure rate, sudden outage, insufficient history</td><td>Vitest</td></tr>
+    <tr><td>State machine</td><td>Hysteresis, cooldown, offline → recovering → healthy</td><td>Vitest</td></tr>
+    <tr><td>Evaluator</td><td>TP/FP/FN labelling, lead time, N/A, no-leakage guard</td><td>Vitest</td></tr>
+    <tr><td>Server</td><td>Auth, validation, CRUD scoping, idempotent replay, conflict, gzip body, sim middleware</td><td>Vitest + supertest (PGlite)</td></tr>
+    <tr><td>Sync engine</td><td>Reconnect, retry/backoff, duplicate prevention, interrupted sync, conflicts</td><td>Vitest + fake-indexeddb</td></tr>
+    <tr><td>Offline workspace</td><td>Create online → offline edit/delete → reload offline → restart browser → reconnect → synced</td><td>Playwright</td></tr>
+    <tr><td>App</td><td>All routes, key buttons, empty/loading/error states, mobile viewport, zero console errors</td><td>Playwright</td></tr>
+  </table>
+  <p>Commands: <code>npm run typecheck</code> · <code>npm test</code> · <code>npm run e2e</code> · <code>npm run bench</code> · <code>npm run build</code>.</p>
+</section>
+
+<!-- ============ SCHEDULE ============ -->
+<section class="page-break">
+  <h2>14. Day-by-day schedule (1–6 Dec)</h2>
+  <p class="muted">P0 features come before any polish. Each day ends with the project runnable and its tests green.</p>
+  <div class="day"><b class="d">Day 1 · Tue 1 Dec: Foundation &amp; core.</b> Check kick-off communications for any rule changes. Run <code>git init</code>, set up npm workspaces, TypeScript strict, ESLint, Prettier and Vitest. Write PROJECT_ANALYSIS, REQUIREMENTS, ARCHITECTURE and IMPLEMENTATION_PLAN. In <code>packages/core</code>: ring buffer, features, heuristic predictor, state machine, policy, backoff, plus unit tests. Create the GitHub repo and push.</div>
+  <div class="day"><b class="d">Day 2 · Wed 2 Dec: Server, sync &amp; simulation.</b> DB client (pg/PGlite), migrations, workspace auth, tasks/notes CRUD, sync push/pull with idempotency and conflicts, simulation middleware and seeded scenarios, probe, media variants, search, plus supertest coverage. Sync engine in core with tests.</div>
+  <div class="day"><b class="d">Day 3 · Thu 3 Dec: Web foundation + P0 pages.</b> Transport, monitor, engine loop, IndexedDB layer, sync client, service worker, app shell and status pill. Workspace page (fully offline), Simulation Lab, Overview. First end-to-end manual demo of the full workflow.</div>
+  <div class="day"><b class="d">Day 4 · Fri 4 Dec: Remaining pages + benchmark.</b> Sync Center (retry, conflicts), Analytics charts, Settings. Benchmark runner (in-browser and <code>npm run bench</code>) with the evaluator and methodology panel. All seven adaptation areas visibly working.</div>
+  <div class="day"><b class="d">Day 5 · Sat 5 Dec: Tests, polish, deploy.</b> Playwright E2E suite, fix bugs, check console errors. UI polish, accessibility, empty/loading/error states, mobile. Deploy to a public URL with hosted Postgres. Run the benchmark and record its numbers. <b>Code freeze at 22:00.</b></div>
+  <div class="day"><b class="d">Day 6 · Sun 6 Dec: Docs, video, submit.</b> Morning: README (install, run, test, judge demo script, AI and third-party disclosure), docs/API.md and the deploy guide. Record and upload the demo video (about 3 min). Test every link in an incognito window. <b>Submit by 13:00</b>, leaving buffer before the deadline, and keep a backup of everything.</div>
+  <div class="callout warn"><b>Scope cut order if behind schedule:</b> drop the in-browser benchmark UI (keep the CLI bench) → simplify Analytics to 3 charts → drop manual merge (keep keep-mine/keep-server) → drop the media adaptation demo images (keep the endpoint). Never cut: prediction, offline workspace, the queue and idempotency, the Sim Lab, or the measurable comparison.</div>
+
+  <h2 style="margin-top:14px;">15. Judging criteria map</h2>
+  <table>
+    <tr><th style="width:26%">Criterion (weight)</th><th>What we show</th></tr>
+    <tr><td>Technical implementation (25%)</td><td>Real fault injection, idempotent sync with conflicts, a service worker, a shared core package, and a green test suite shown in the README</td></tr>
+    <tr><td>Innovation &amp; originality (20%)</td><td>A forecast that is <i>evaluated</i> (precision, recall, lead time), adaptation across all 7 official areas, and an explainable "why" for each prediction</td></tr>
+    <tr><td>Problem solving &amp; impact (20%)</td><td>Benchmark: zero lost and zero duplicated ops vs the baseline's losses, less blocked time, faster recovery</td></tr>
+    <tr><td>User experience (15%)</td><td>Calm, clear state communication, editing that keeps working, accessible, responsive</td></tr>
+    <tr><td>Scalability &amp; feasibility (10%)</td><td>Stateless API, Postgres, change-log cursor sync, a pluggable Predictor interface, deployed URL</td></tr>
+    <tr><td>Presentation &amp; demo (10%)</td><td>Scripted 3-minute video, a judge demo path in the README, architecture diagram</td></tr>
+  </table>
+</section>
+
+<!-- ============ SUBMISSION + VIDEO + RISKS ============ -->
+<section class="flow">
+  <h2>16. Submission checklist</h2>
+  <ul class="check">
+    <li>Participant name and Registration ID; track = Web Development; challenge SNH-WD-04</li>
+    <li>Project title: "WebPulse: Predictive Network-Aware Application"</li>
+    <li>Problem statement, target users and stakeholders</li>
+    <li>Solution overview and key features (by official adaptation area)</li>
+    <li>Technology stack, technical architecture and workflow diagram</li>
+    <li>Public GitHub repository (tested in an incognito window)</li>
+    <li>Live demo URL (tested on desktop and mobile, after a cold start)</li>
+    <li>Demo video link (public or unlisted, plays without sign-in)</li>
+    <li>Project documentation: README, ARCHITECTURE, API, REQUIREMENTS</li>
+    <li>AI, model and dataset disclosure: the heuristic predictor (no ML model); AI coding assistant usage; third-party libraries</li>
+    <li>Benchmark results with methodology and sample counts</li>
+    <li>Backup: zipped repo, video file and docs kept locally and in the cloud</li>
+  </ul>
+
+  <h2 style="margin-top:14px;">17. Demo video script (about 3 min)</h2>
+  <table>
+    <tr><th style="width:14%">Time</th><th>Shot</th></tr>
+    <tr><td>0:00–0:20</td><td>The problem: reactive apps fail after the network fails. The WebPulse cycle: Measure → Predict → Adapt → Recover → Verify.</td></tr>
+    <tr><td>0:20–0:45</td><td>Overview: healthy state, live latency, risk gauge with "insufficient evidence" turning into a confident forecast.</td></tr>
+    <tr><td>0:45–1:30</td><td>Sim Lab "Degrading network": latency trend rises → risk climbs → "Degradation likely within ~12 s" → mode DEGRADED, then CRITICAL. Show prefetch, gzip, low media and local compute switching on.</td></tr>
+    <tr><td>1:30–2:05</td><td>Outage: create, edit and delete tasks and notes. Reload the page while offline; it still works. Pending badges show.</td></tr>
+    <tr><td>2:05–2:30</td><td>Recovery: RECOVERING → queue drains → Sync Center shows all ops acknowledged, 0 duplicates. A brief conflict resolution.</td></tr>
+    <tr><td>2:30–2:50</td><td>Benchmark: baseline vs WebPulse table, plus precision, recall and lead time with sample counts.</td></tr>
+    <tr><td>2:50–3:00</td><td>Architecture slide, tests passing, repo and live links.</td></tr>
+  </table>
+
+  <h2 style="margin-top:14px;">18. Risk register</h2>
+  <table>
+    <tr><th style="width:32%">Risk</th><th style="width:10%">Impact</th><th>Mitigation</th></tr>
+    <tr><td>Scope too large for 6 days</td><td>High</td><td>Strict P0-first order, daily runnable checkpoints, pre-agreed scope cuts</td></tr>
+    <tr><td>Service worker traps users on a stale version</td><td>Med</td><td>Versioned caches, update prompt, <code>skipWaiting</code> on user confirmation, cache cleanup on activate</td></tr>
+    <tr><td>Predictor gives noisy or false alarms</td><td>Med</td><td>Hysteresis, confidence gating, and tuning thresholds against seeded scenarios with the evaluator</td></tr>
+    <tr><td>Sync bugs (lost or duplicate data)</td><td>High</td><td>Idempotency keys, version checks, transactional push, dedicated tests, the integrity diff in the benchmark</td></tr>
+    <tr><td>Browser API gaps (Network Information, Background Sync)</td><td>Low</td><td>Probes as the main evidence, foreground sync fallback, documented limitations</td></tr>
+    <tr><td>Free-tier host cold starts during judging</td><td>Med</td><td>Health-check warm-up, a note in the README, local run instructions as a fallback</td></tr>
+    <tr><td>Deadline-day issues (upload, links)</td><td>High</td><td>Code freeze on 5 Dec, submit by 13:00 on 6 Dec, incognito link test, backups</td></tr>
+    <tr><td>Rule change announced at kick-off</td><td>Med</td><td>Read official comms on 1 Dec before coding; adjust REQUIREMENTS.md</td></tr>
+  </table>
+</section>
+
+<!-- ============ PREREQUISITES ============ -->
+<section class="flow">
+  <h2>19. Prerequisites &amp; readiness (complete before 1 Dec)</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Machine (checked 24 Nov)</h3>
+      <ul>
+        <li>Windows 11 · Node.js v24 · npm 11 · git 2.55 (name and email set) ✔</li>
+        <li>Microsoft Edge and Google Chrome ✔</li>
+        <li>Playwright Chromium (pre-downloaded during prep)</li>
+        <li>Postgres and Docker are <b>not needed</b> (PGlite)</li>
+        <li>GitHub CLI <code>gh</code> is optional; the browser-based GitHub flow works</li>
+        <li>Run <code>scripts/check-prereqs.ps1</code> again on 30 Nov</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Accounts (you create these)</h3>
+      <ul>
+        <li>SNH'26 registration and ₹149 payment, before seats run out or 30 Nov</li>
+        <li>GitHub account (public repo for submission)</li>
+        <li>Hosting: Render, Railway or Fly.io (Node service)</li>
+        <li>Hosted Postgres: Neon or Supabase (free tier)</li>
+        <li>Video hosting: YouTube (unlisted) or Google Drive</li>
+        <li>Screen recorder: Xbox Game Bar (Win+G) or OBS</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Kick-off morning (1 Dec)</h3>
+  <ol>
+    <li>Read every official email and announcement; note any rule or format changes.</li>
+    <li>Confirm the problem statement SNH-WD-04 text is unchanged; update REQUIREMENTS.md.</li>
+    <li>Run <code>scripts/check-prereqs.ps1</code>. Create a GitHub repo named <code>webpulse</code>.</li>
+    <li>Start Day 1 of the schedule.</li>
+  </ol>
+  <h3>Disclosure draft (for the README)</h3>
+  <p>Third-party libraries: React, Vite, Tailwind, Recharts, zustand, idb, Express, Zod, pg, PGlite, helmet, vite-plugin-pwa, Vitest, Playwright. No ML model or external dataset is used; the predictor is a statistical heuristic. An AI coding assistant was used during development, and all code is understood and explainable by the participant.</p>
+
+  <h2 style="margin-top:14px;">20. Development rules</h2>
+  <ol>
+    <li>No fake functionality, dummy buttons or hardcoded performance statistics.</li>
+    <li>Don't call rule-based logic AI or ML. No invented accuracy figures.</li>
+    <li>No essential TODOs and no silently swallowed errors.</li>
+    <li>Never trade data integrity for simplicity in sync.</li>
+    <li>Strict TypeScript, modular code, meaningful names; keep the project runnable every day.</li>
+    <li>Test each major feature as it lands. Document browser limitations and their fallbacks.</li>
+  </ol>
+</section>
+
+</body>
+</html>

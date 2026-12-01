@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+# PGlite local data
+.pglite/
+data/
+# Playwright
+test-results/
+playwright-report/
+# Personal / private: never commit (public repo)
+SNH-*-confirmation.pdf
+*payment*.png
+*payment*.jpg
+*payment*.jpeg
+SNH 26.jpeg
+.claude/settings.local.json

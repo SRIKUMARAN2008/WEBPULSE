@@ -1,0 +1,6 @@
+node_modules
+dist
+coverage
+docs/plan-src
+*.pdf
+package-lock.json
