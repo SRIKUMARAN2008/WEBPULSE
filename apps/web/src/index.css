@@ -399,6 +399,154 @@
   }
 }
 
+/* ---------- sync visuals (components/sync-visuals.tsx) ---------- */
+
+/* Animated beam: a hairline between two nodes with a light pulse running along it. */
+.beam {
+  position: relative;
+  height: 12px;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+.beam::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 5px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--beam) 12%, transparent),
+    color-mix(in oklab, var(--beam) 38%, transparent),
+    color-mix(in oklab, var(--beam) 12%, transparent)
+  );
+  transition: background 0.6s;
+}
+.beam[data-dashed]::before {
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--beam) 55%, transparent) 0 6px,
+    transparent 6px 11px
+  );
+  animation: beam-dash 1.2s linear infinite;
+}
+.beam[data-on]::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: 45%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--beam) 70%, #fff);
+  box-shadow: 0 0 10px 1px color-mix(in oklab, var(--beam) 70%, transparent);
+  animation: beam-run 2.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+@keyframes beam-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(225%);
+  }
+}
+@keyframes beam-dash {
+  to {
+    background-position: 11px 0;
+  }
+}
+
+/* Pipeline node: lit nodes take their colour and glow softly. */
+.flow-node {
+  color: var(--color-faint);
+  transition:
+    color 0.4s,
+    border-color 0.4s,
+    box-shadow 0.4s;
+}
+.flow-node[data-lit] {
+  color: var(--node);
+  border-color: color-mix(in oklab, var(--node) 40%, var(--color-line));
+  background:
+    radial-gradient(
+      circle at 50% 120%,
+      color-mix(in oklab, var(--node) 22%, transparent),
+      transparent 70%
+    ),
+    var(--color-surface-2);
+  box-shadow:
+    0 0 0 4px color-mix(in oklab, var(--node) 8%, transparent),
+    0 8px 24px -8px color-mix(in oklab, var(--node) 55%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+/* Border beam: a short arc of light that circles a card's border. */
+@property --beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.border-beam {
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0 70%,
+    color-mix(in oklab, var(--beam) 70%, transparent) 86%,
+    #fff 90%,
+    transparent 94%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: beam-spin 4.5s linear infinite;
+}
+@keyframes beam-spin {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+
+/* Pill buttons for quick starters and search suggestions. */
+.pill-btn {
+  @apply inline-flex min-h-7 items-center gap-1.5 rounded-full border border-line bg-surface-2/70 px-2.5 py-1 text-xs text-muted;
+  @apply transition-[color,border-color,background-color,transform] duration-150;
+  @apply hover:border-accent/50 hover:bg-accent/10 hover:text-ink active:scale-[0.97];
+}
+
+/* Stat tile: a soft glow in its tone colour from the top-right corner. */
+.stat-tile[data-tone] {
+  background:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      color-mix(in oklab, var(--tone) 12%, transparent),
+      transparent 60%
+    ),
+    color-mix(in oklab, var(--color-bg) 40%, transparent);
+  border-color: color-mix(in oklab, var(--tone) 22%, var(--color-line));
+}
+
+/* Ghost rows in empty tables breathe gently so the area reads as waiting, not broken. */
+.ghost-row {
+  animation: ghost-breathe 2.8s ease-in-out infinite;
+}
+@keyframes ghost-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 /* Scroll-into-view rise for <Reveal>; data-shown is set once by an IntersectionObserver. */
 .reveal {
   opacity: 0;

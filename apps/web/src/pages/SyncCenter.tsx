@@ -1,21 +1,37 @@
 import type { Entity, EntityType, QueuedOp } from '@webpulse/core';
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCheck,
   CircleCheck,
   Fingerprint,
+  GitCompareArrows,
   GitMerge,
   History,
   Inbox,
   Laptop,
   ListOrdered,
+  PencilLine,
   RefreshCw,
   Server,
   ShieldCheck,
   Smartphone,
+  UserCheck,
+  WifiOff,
+  type LucideIcon,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Card, EmptyState, fmtAgo, Metric, PageHeader } from '../components/ui';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { EventList } from '../components/panels';
+import {
+  BorderBeam,
+  GhostRows,
+  IllustratedEmpty,
+  StatTile,
+  SyncPipeline,
+  useFlowState,
+} from '../components/sync-visuals';
+import { AnimatedNumber, Card, fmtAgo, PageHeader } from '../components/ui';
 import { editOnAnotherDevice, resolveConflict, retryOp, syncTick } from '../lib/sync';
 import { reportError, syncFeedback, toast } from '../components/toast';
 import { useApp } from '../stores/app';
@@ -246,6 +262,24 @@ function ConflictCard({ group }: { group: ConflictGroup }) {
   );
 }
 
+const DEMO_STEPS: { icon: LucideIcon; title: string; body: ReactNode }[] = [
+  {
+    icon: WifiOff,
+    title: 'Go offline',
+    body: (
+      <>
+        <Link to="/sim" className="text-accent underline-offset-2 hover:underline">
+          Simulation Lab
+        </Link>{' '}
+        → Disconnect
+      </>
+    ),
+  },
+  { icon: PencilLine, title: 'Edit here', body: 'Change a synced task or note' },
+  { icon: Smartphone, title: 'Edit elsewhere', body: 'Press the button below' },
+  { icon: RefreshCw, title: 'Reconnect', body: 'Sync, then resolve it above' },
+];
+
 function DemoConflict() {
   const tasks = useApp((s) => s.tasks);
   const notes = useApp((s) => s.notes);
@@ -262,20 +296,45 @@ function DemoConflict() {
   return (
     <Card title="Demo: create a conflict" icon={Smartphone}>
       <p className="text-sm text-muted">
-        Conflicts need two devices. This button changes the selected item directly on the server,
-        the way another device would. Before pressing it, edit the same item here while disconnected
-        (Simulation Lab → Disconnect), or edit it right after, before the next sync.
+        Conflicts need two devices. The button changes an item directly on the server, the way
+        another device would. Edit the same item here before the next sync and the two collide.
       </p>
+      <ol className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {DEMO_STEPS.map((step, k) => (
+          <li
+            key={step.title}
+            className="relative min-w-0 rounded-xl border border-line bg-bg/40 px-3 py-2.5"
+          >
+            <div className="flex items-center justify-between">
+              <span className="grid h-7 w-7 place-items-center rounded-lg border border-line bg-surface-2">
+                <step.icon className="h-3.5 w-3.5 text-muted" strokeWidth={1.75} aria-hidden />
+              </span>
+              <span className="num text-[10px] text-faint">0{k + 1}</span>
+            </div>
+            <p className="mt-2 text-xs font-medium">{step.title}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-faint">{step.body}</p>
+          </li>
+        ))}
+      </ol>
       {items.length === 0 ? (
         <div className="mt-4">
-          <EmptyState icon={Inbox} title="Nothing synced yet">
+          <IllustratedEmpty
+            icons={[Laptop, Inbox, Server]}
+            title="Nothing synced yet"
+            actions={
+              <Link to="/workspace" className="pill-btn">
+                Open Workspace
+                <ArrowRight className="h-3 w-3" aria-hidden />
+              </Link>
+            }
+          >
             Create and sync a task or note first.
-          </EmptyState>
+          </IllustratedEmpty>
         </div>
       ) : (
         <div className="mt-4 flex flex-wrap gap-2">
           <select
-            className="min-w-0 flex-1"
+            className="min-w-0 flex-1 basis-full sm:basis-0"
             aria-label="Item to change on another device"
             value={picked?.id}
             onChange={(e) => setChoice(e.target.value)}
@@ -287,7 +346,7 @@ function DemoConflict() {
             ))}
           </select>
           <button
-            className="btn"
+            className="btn w-full sm:w-auto"
             onClick={() =>
               picked &&
               editOnAnotherDevice(
@@ -315,6 +374,65 @@ function DemoConflict() {
   );
 }
 
+const SAFEGUARDS: { icon: LucideIcon; title: string; body: string }[] = [
+  {
+    icon: Fingerprint,
+    title: 'Unique op ids',
+    body: 'A retried push is recognised and never applied twice.',
+  },
+  {
+    icon: GitCompareArrows,
+    title: 'Version check',
+    body: 'An edit made against an older version is held, not written.',
+  },
+  {
+    icon: UserCheck,
+    title: 'You decide',
+    body: 'Keep yours, keep the server’s, or merge notes by hand.',
+  },
+];
+
+/** Shown when nothing needs attention: an all-clear plus how conflicts are caught. */
+function AllClear() {
+  const lastSuccessAt = useApp((s) => s.sync.lastSuccessAt);
+  const items = useApp((s) => s.tasks.length + s.notes.length);
+  return (
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="relative flex items-center gap-4 overflow-hidden rounded-xl border border-mode-healthy/25 bg-mode-healthy/[0.05] px-4 py-4">
+        <div className="pointer-events-none absolute -left-10 -top-10 h-32 w-32 rounded-full bg-mode-healthy/20 blur-2xl" />
+        <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-mode-healthy/40 bg-mode-healthy/10 text-mode-healthy shadow-[0_0_24px_-4px] shadow-mode-healthy/50">
+          <ShieldCheck className="h-6 w-6" strokeWidth={1.6} aria-hidden />
+        </span>
+        <div className="relative min-w-0">
+          <p className="text-sm font-medium">No conflicts or rejected changes</p>
+          <p className="mt-0.5 text-xs text-muted">
+            Everything on this device agrees with the server.
+          </p>
+          <p className="num mt-1.5 text-[11px] text-faint">
+            {items} item{items === 1 ? '' : 's'} · last success {fmtAgo(lastSuccessAt)}
+          </p>
+        </div>
+      </div>
+      <ul className="grid gap-2 sm:grid-cols-3">
+        {SAFEGUARDS.map((g) => (
+          <li
+            key={g.title}
+            className="group rounded-xl border border-line bg-bg/40 px-3.5 py-3 transition-colors hover:border-line-strong hover:bg-surface-2/40"
+          >
+            <g.icon
+              className="h-4 w-4 text-faint transition-colors group-hover:text-accent"
+              strokeWidth={1.75}
+              aria-hidden
+            />
+            <p className="mt-2 text-xs font-medium">{g.title}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-faint">{g.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const STATUS_CHIP: Record<string, string> = {
   pending: 'border-mode-degraded/35 bg-mode-degraded/10 text-mode-degraded',
   inflight: 'border-mode-stable/35 bg-mode-stable/10 text-mode-stable',
@@ -327,9 +445,9 @@ const STATUS_CHIP: Record<string, string> = {
 function OpTable({ ops, empty }: { ops: QueuedOp[]; empty: string }) {
   if (ops.length === 0)
     return (
-      <EmptyState icon={CircleCheck} title={empty}>
+      <GhostRows icon={CircleCheck} title={empty}>
         Changes appear here as they move through the queue.
-      </EmptyState>
+      </GhostRows>
     );
   return (
     <div className="scroll-thin overflow-x-auto">
@@ -372,6 +490,7 @@ function OpTable({ ops, empty }: { ops: QueuedOp[]; empty: string }) {
 export default function SyncCenter() {
   const ops = useApp((s) => s.ops);
   const sync = useApp((s) => s.sync);
+  const { state } = useFlowState();
   const problems = useMemo(() => groupProblems(ops), [ops]);
   const queued = ops.filter((o) => o.status === 'pending' || o.status === 'inflight');
   const recent = ops
@@ -405,34 +524,53 @@ export default function SyncCenter() {
           </button>
         }
       />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Metric
-          icon={ListOrdered}
-          label="Queued"
-          value={c.pending + c.inflight}
-          tone={c.pending + c.inflight ? 'text-mode-degraded' : ''}
-        />
-        <Metric
-          icon={AlertTriangle}
-          label="In conflict"
-          value={c.conflict}
-          tone={c.conflict ? 'text-mode-critical' : ''}
-        />
-        <Metric
-          icon={ShieldCheck}
-          label="Rejected"
-          value={c.failed}
-          tone={c.failed ? 'text-mode-critical' : ''}
-        />
-        <Metric icon={CheckCheck} label="Acknowledged" value={c.acked} tone="text-mode-healthy" />
-      </div>
 
       <div className="stagger space-y-4">
-        <Card title={`Needs attention (${problems.length})`} icon={Fingerprint}>
+        <Card title="Pipeline" icon={ListOrdered}>
+          {state === 'active' && <BorderBeam />}
+          {state === 'blocked' && <BorderBeam color="var(--color-mode-critical)" />}
+          <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+            <SyncPipeline />
+            <div className="grid grid-cols-2 gap-2.5">
+              <StatTile
+                icon={ListOrdered}
+                label="Queued"
+                value={<AnimatedNumber value={c.pending + c.inflight} />}
+                hint={c.inflight ? `${c.inflight} in flight` : 'waiting to push'}
+                color={c.pending + c.inflight ? 'var(--color-mode-degraded)' : undefined}
+              />
+              <StatTile
+                icon={AlertTriangle}
+                label="In conflict"
+                value={<AnimatedNumber value={c.conflict} />}
+                hint="needs your decision"
+                color={c.conflict ? 'var(--color-mode-critical)' : undefined}
+              />
+              <StatTile
+                icon={ShieldCheck}
+                label="Rejected"
+                value={<AnimatedNumber value={c.failed} />}
+                hint="refused by the server"
+                color={c.failed ? 'var(--color-mode-critical)' : undefined}
+              />
+              <StatTile
+                icon={CheckCheck}
+                label="Acknowledged"
+                value={<AnimatedNumber value={c.acked} />}
+                hint="confirmed, recent"
+                color="var(--color-mode-healthy)"
+              />
+            </div>
+          </div>
+        </Card>
+
+        <Card
+          title={`Needs attention (${problems.length})`}
+          icon={Fingerprint}
+          className={problems.length ? 'border-mode-critical/30!' : ''}
+        >
           {problems.length === 0 ? (
-            <EmptyState icon={CircleCheck} title="No conflicts or rejected changes">
-              Everything on this device agrees with the server.
-            </EmptyState>
+            <AllClear />
           ) : (
             <ul className="space-y-3">
               {problems.map((g) => (
@@ -452,9 +590,14 @@ export default function SyncCenter() {
           <DemoConflict />
         </div>
 
-        <Card title="Recently acknowledged" icon={History}>
-          <OpTable ops={recent} empty="No acknowledged changes yet" />
-        </Card>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <Card title="Recently acknowledged" icon={History}>
+            <OpTable ops={recent} empty="No acknowledged changes yet" />
+          </Card>
+          <Card title="Sync activity" icon={RefreshCw}>
+            <EventList kinds={['sync', 'warning']} limit={10} />
+          </Card>
+        </div>
       </div>
     </>
   );
