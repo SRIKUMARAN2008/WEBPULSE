@@ -1,6 +1,6 @@
-import { lazy, StrictMode, Suspense } from 'react';
+import { Component, lazy, StrictMode, Suspense, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router';
 import { IntroGate } from './components/IntroGate';
 import { Shell } from './components/Shell';
 import { LoaderSpinner } from './components/ui/loaders-spinner';
@@ -10,6 +10,7 @@ import { startRuntime } from './lib/runtime';
 import { installSoundEffects } from './lib/sound';
 import { registerServiceWorker } from './lib/sw-client';
 import Overview from './pages/Overview';
+import { warmRouteCode } from './lib/prefetch';
 import './lib/settings';
 import { startTour } from './lib/tour';
 import { logEvent } from './stores/app';
@@ -48,12 +49,54 @@ function Loading() {
   );
 }
 
+/**
+ * Catches a page whose code failed to load (typically: opened offline before the app finished
+ * caching) and offers a retry, instead of leaving a blank screen. Keyed by path, so navigating
+ * to another page clears it.
+ */
+class PageErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch(error: unknown) {
+    logEvent(
+      'warning',
+      `A page failed to load: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  override render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="grid min-h-[50vh] place-items-center text-center" role="alert">
+        <div>
+          <h1 className="display text-3xl font-medium">This page couldn&apos;t load.</h1>
+          <p className="mx-auto mt-2 max-w-[44ch] text-sm text-muted">
+            Its code isn&apos;t on this device yet, and the network is unavailable. Your data is
+            safe; try again once you&apos;re back online.
+          </p>
+          <button className="btn mt-5" onClick={() => location.reload()}>
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+}
+
+function Pages({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return <PageErrorBoundary key={pathname}>{children}</PageErrorBoundary>;
+}
+
 registerServiceWorker();
 installSoundEffects();
 startTour();
 startRuntime().catch((err: unknown) => {
   logEvent('warning', `Startup failed: ${err instanceof Error ? err.message : String(err)}`);
 });
+// Once the first page is up, fetch the rest of the app's code in the background.
+addEventListener('load', () => setTimeout(warmRouteCode, 1500), { once: true });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -73,18 +116,20 @@ createRoot(document.getElementById('root')!).render(
           path="*"
           element={
             <Shell>
-              <Suspense fallback={<Loading />}>
-                <Routes>
-                  <Route path="/" element={<Overview />} />
-                  <Route path="/workspace" element={<Workspace />} />
-                  <Route path="/analytics" element={<Analytics />} />
-                  <Route path="/sim" element={<SimLab />} />
-                  <Route path="/sync" element={<SyncCenter />} />
-                  <Route path="/benchmark" element={<Benchmark />} />
-                  <Route path="/settings" element={<Settings />} />
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </Suspense>
+              <Pages>
+                <Suspense fallback={<Loading />}>
+                  <Routes>
+                    <Route path="/" element={<Overview />} />
+                    <Route path="/workspace" element={<Workspace />} />
+                    <Route path="/analytics" element={<Analytics />} />
+                    <Route path="/sim" element={<SimLab />} />
+                    <Route path="/sync" element={<SyncCenter />} />
+                    <Route path="/benchmark" element={<Benchmark />} />
+                    <Route path="/settings" element={<Settings />} />
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </Suspense>
+              </Pages>
             </Shell>
           }
         />

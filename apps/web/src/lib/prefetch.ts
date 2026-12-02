@@ -10,8 +10,23 @@ const ROUTE_CHUNKS: (() => Promise<unknown>)[] = [
   () => import('../pages/SimLab'),
   () => import('../pages/SyncCenter'),
   () => import('../pages/Analytics'),
+  () => import('../pages/Benchmark'),
   () => import('../pages/Settings'),
+  // Loaded lazily inside several pages, so it is a chunk of its own.
+  () => import('../components/event-list-animated'),
 ];
+
+let routeCodeWarmed = false;
+/**
+ * Loads every page's code once, shortly after start-up. The service worker precaches the same
+ * files, but it only controls the page after it activates; until then a page opened offline would
+ * fail to load. Once imported, a module needs no network again for the life of the tab.
+ */
+export function warmRouteCode(): void {
+  if (routeCodeWarmed) return;
+  routeCodeWarmed = true;
+  void Promise.allSettled(ROUTE_CHUNKS.map((load) => load()));
+}
 
 let running = false;
 let lastWarmAt = 0;
