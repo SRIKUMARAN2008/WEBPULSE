@@ -64,7 +64,7 @@ Most web apps only _react_ to the network: when it slows down, the app slows dow
 - **Lossless sync:** a persistent op queue with idempotency keys and exponential backoff, so nothing is lost or duplicated. Conflicts resolve as keep-mine, keep-server or merge.
 - **Real fault injection:** the Simulation Lab makes the _server_ inject latency, 503s, hangs and dropped connections into one tab's requests.
 - **Built-in benchmark:** a conventional reactive client and WebPulse run side by side on the same seeded scenario.
-- **Polished UI:** command menu (<kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>⌘</kbd> <kbd>K</kbd>), a self-ticking demo guide, hand-written SVG charts (one credited third-party card), WCAG AA contrast (axe-tested) and a mobile layout.
+- **Polished UI:** command menu (<kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>⌘</kbd> <kbd>K</kbd>), a self-ticking demo guide, hand-written SVG charts, WCAG AA contrast (axe-tested) and a mobile layout.
 
 ### How it adapts
 
@@ -311,11 +311,9 @@ Locally, `neon env pull` writes both URLs to `.env.local` (gitignored), and `npm
   - Animation (intro and landing page only): Motion (`motion`), GSAP with ScrollTrigger and SplitText, Lenis (smooth scrolling).
   - Build and offline: TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, Workbox, esbuild, Neon config (`@neon/config`, `@neon/env`).
   - Testing and tooling: Vitest, supertest, fake-indexeddb, Playwright, axe-core (via `@axe-core/playwright`), ESLint (+ react-hooks plugin), typescript-eslint, Prettier.
-  - Charts are hand-written SVG and no charting library is used, with one exception: the "Peak latency" card on the Analytics page is [Peak Chart](https://21st.dev/@louisstudios/components/peak-chart) by Louis Studios, from 21st.dev, fed with WebPulse's live latency data (`apps/web/src/components/ui/peak-chart.tsx`).
-- **Third-party UI components (copied in and adapted, not npm packages):**
-  - [Peak Chart](https://21st.dev/@louisstudios/components/peak-chart) by Louis Studios (21st.dev): the Analytics "Peak latency" card.
-  - [Container Scroll Animation](https://ui.aceternity.com/components/container-scroll-animation) by Aceternity UI: the tilted-screen hero on the landing page, ported to `motion/react` (`apps/web/src/components/ui/container-scroll-animation.tsx`).
-  - Their code remains their authors' work under their own licences; WebPulse's MIT licence covers only the rest of the repository.
+  - Charts are hand-written SVG; no charting library is used. Their dark "glow" look was inspired by [Peak Chart](https://21st.dev/@louisstudios/components/peak-chart) by Louis Studios, but none of its code is used: an earlier build included it, and it was removed on 2 Dec 2026 because its licence was unclear.
+- **Third-party UI component (copied in and adapted, not an npm package):** [Container Scroll Animation](https://ui.aceternity.com/components/container-scroll-animation) by Aceternity UI, the tilted-screen hero on the landing page, ported to `motion/react` (`apps/web/src/components/ui/container-scroll-animation.tsx`). Its code remains its author's work under Aceternity's licence; WebPulse's MIT licence covers the rest of the repository.
+- **Colour palette:** the neutral and network-mode colours are values from [Radix Colors](https://www.radix-ui.com/colors) (MIT, WorkOS) dark scales, copied into the CSS tokens rather than installed as a package.
 - **Services:** Vercel (hosting) and Neon (Postgres).
 
 ## 📄 License

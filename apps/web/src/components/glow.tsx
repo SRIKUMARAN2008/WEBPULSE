@@ -1,5 +1,5 @@
 /**
- * Building blocks for the Peak-chart "glow" look shared by LineChart's glow variant, the Overview
+ * Building blocks for the "glow" chart look shared by LineChart's glow variant, the Overview
  * forecast horizon and the two-minute timeline. Each chart sits in a `.glow-chart` panel (see
  * index.css), which is always near-black, so colours here are fixed light tones, not theme tokens.
  */
@@ -141,7 +141,7 @@ export function GlowDotDefs({ id, color }: { id: string; color: string }) {
   );
 }
 
-/** A glowing dot like the Peak chart's: soft halo, coloured body lit from below. */
+/** A glowing dot: soft halo, coloured body lit from below. */
 export function GlowDot({
   id,
   cx,

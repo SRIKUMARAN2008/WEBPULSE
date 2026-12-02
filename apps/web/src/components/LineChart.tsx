@@ -31,7 +31,7 @@ interface Props {
   modes?: NetworkMode[];
   height?: number;
   /**
-   * `glow` draws the chart the way the Peak chart card does: a dark panel lit from the bottom edge
+   * `glow` draws the chart on a dark panel lit from the bottom edge
    * in the first series' colour, a fading grid, glowing lines that draw in, and a live dot.
    */
   variant?: 'plain' | 'glow';

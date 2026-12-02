@@ -321,7 +321,7 @@
   box-shadow: none;
 }
 
-/* LineChart's `glow` variant: the Peak chart look, the one place colour is allowed to be rich.
+/* LineChart's `glow` variant: the glow chart look, the one place colour is allowed to be rich.
    A near-black panel lit from its bottom edge in the chart colour (--glow). */
 .glow-chart {
   isolation: isolate;

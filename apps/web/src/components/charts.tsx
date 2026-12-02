@@ -35,7 +35,7 @@ const RISK_ZONES: { to: number; category: RiskCategory }[] = [
 ];
 
 /**
- * Forecast risk (0..1) as a 240° dial in the Peak chart glow style: a track tinted by risk zone,
+ * Forecast risk (0..1) as a 240° dial in the glow style (see glow.tsx): a track tinted by risk zone,
  * ticks that light up to the current value, a glowing arc with a pulsing tip, and the category and
  * confidence beside it. The panel is lit in the category colour.
  */
@@ -442,7 +442,7 @@ const RISK = 'var(--color-risk)';
 /**
  * Two aligned panels over the same time axis: latency (area) above, forecast risk (0–100%)
  * below, with the network-mode band between them. Separate scales, never a dual axis. Drawn in
- * the Peak chart's glow style, like the Analytics charts.
+ * the glow style (see glow.tsx), like the Analytics charts.
  */
 export function NetworkTimeline({ points, windowMs = 120_000 }: TimelineProps) {
   const id = useId();

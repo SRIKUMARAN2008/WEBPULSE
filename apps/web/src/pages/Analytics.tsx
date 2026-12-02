@@ -10,8 +10,7 @@ import {
   TrendingUp,
   Waypoints,
 } from 'lucide-react';
-import { PeakChart } from '@/components/ui/peak-chart';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { LineChart } from '../components/LineChart';
 import { EventList } from '../components/panels';
 import {
@@ -22,6 +21,7 @@ import {
   Metric,
   MODE_HEX,
   MODE_STYLE,
+  ModeBadge,
   PageHeader,
   SimBadge,
 } from '../components/ui';
@@ -31,7 +31,6 @@ import { useApp, type HistoryPoint } from '../stores/app';
 const PEAK_WINDOWS: Record<string, number> = { '30 s': 30_000, '1 min': 60_000, '5 min': 300_000 };
 const PEAK_PERIODS = Object.keys(PEAK_WINDOWS);
 const PEAK_BUCKETS = 30;
-const PEAK_FONT = "'Geist Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif";
 
 /**
  * Worst EWMA latency per time bucket over the window. Buckets are aligned to wall-clock time, so a
@@ -57,72 +56,81 @@ function peakLatency(history: HistoryPoint[], windowMs: number) {
   const start = max.findIndex((v) => v !== null);
   if (!peak || start < 0) return null;
   const data: number[] = [];
-  const labels: string[] = [];
+  const times: number[] = [];
   let carry = 0;
   for (let k = start; k < PEAK_BUCKETS; k++) {
     // An offline stretch has no latency; hold the last value rather than drawing a false dip.
     carry = max[k] ?? carry;
     data.push(Math.round(carry));
-    labels.push(fmtTime((firstKey + k) * size));
+    times.push((firstKey + k) * size);
   }
-  return { data, labels, peak, avg: sum / n };
+  return { data, times, peak, avg: sum / n };
 }
 
-/** Width of the element, rounded so a window resize doesn't repaint the glow on every pixel. */
-function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => {
-      if (e) setWidth(Math.floor(e.contentRect.width / 10) * 10);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, width] as const;
-}
-
+/** Worst latency per interval over a selectable window, with the peak and average called out. */
 function PeakLatency({ history }: { history: HistoryPoint[] }) {
   const [period, setPeriod] = useState('5 min');
-  const [ref, boxWidth] = useWidth<HTMLDivElement>();
   const stats = useMemo(() => peakLatency(history, PEAK_WINDOWS[period]!), [history, period]);
   const mode = history.at(-1)?.mode;
-  const cardWidth = Math.max(240, Math.min(380, boxWidth - 40));
+  const accent = mode ? MODE_HEX[mode] : MODE_HEX.STABLE;
 
   return (
-    <section
-      ref={ref}
-      aria-label="Peak latency"
-      className="relative isolate overflow-hidden rounded-2xl border border-line"
-      style={{ height: Math.round(cardWidth * (696 / 540)) + 40 }}
+    <Card
+      title="Peak latency"
+      icon={TrendingUp}
+      className="flex min-w-0 flex-col"
+      aside={
+        <div
+          role="group"
+          aria-label="Peak latency window"
+          className="inline-flex rounded-lg border border-line bg-bg/60 p-0.5"
+        >
+          {PEAK_PERIODS.map((p) => (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={period === p}
+              onClick={() => setPeriod(p)}
+              className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
+                period === p
+                  ? 'bg-surface-3 text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]'
+                  : 'text-muted hover:text-ink'
+              }`}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+      }
     >
-      {boxWidth > 0 && (
-        <PeakChart
-          backdrop
-          width={cardWidth}
-          font={PEAK_FONT}
-          accent={mode ? MODE_HEX[mode] : MODE_HEX.STABLE}
-          data={stats?.data ?? []}
-          labels={stats?.labels ?? []}
-          value={stats ? Math.round(stats.peak.v) : 0}
-          valueSuffix="ms"
-          trend="none"
-          title="Peak latency"
-          caption={
-            stats
+      <div className="mb-4 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-baseline gap-1.5">
+            <span className="num text-4xl font-light leading-none text-ink">
+              {stats ? Math.round(stats.peak.v) : '–'}
+            </span>
+            <span className="text-sm text-muted">ms</span>
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            {stats
               ? `Worst at ${fmtTime(stats.peak.t)} · average ${fmtMs(stats.avg)}`
-              : 'Waiting for the first samples'
-          }
-          updatedText={mode ? `Live · ${MODE_STYLE[mode].label}` : 'Live'}
-          periods={PEAK_PERIODS}
-          period={period}
-          onPeriodChange={setPeriod}
-          formatValue={(v) => `${Math.round(v)} ms`}
+              : 'Waiting for the first samples'}
+          </p>
+        </div>
+        {mode && <ModeBadge mode={mode} />}
+      </div>
+      <div className="mt-auto">
+        <LineChart
+          variant="glow"
+          title={`Worst latency per interval over the last ${period}`}
+          times={stats?.times ?? []}
+          series={[{ label: 'Worst latency', color: accent, values: stats?.data ?? [] }]}
+          formatY={msFmt}
+          glowColor={accent}
+          height={420}
         />
-      )}
-    </section>
+      </div>
+    </Card>
   );
 }
 
