@@ -88,13 +88,24 @@ export function useCommandPalette() {
   return { open, setOpen };
 }
 
+/**
+ * Mounted only while open, so every opening starts from an empty query. (Kept mounted, the last
+ * query survived until an effect cleared it, and fast typing could land before that.)
+ */
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return open ? <Palette open onClose={onClose} /> : null;
+}
+
+/** Simulation scenarios, fetched once per page load for the scenario commands. */
+let knownScenarios: { name: string; description: string }[] = [];
+
+function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
   const simulating = useApp((s) => s.simSessionId !== null);
   const adaptation = useSettings((s) => s.adaptationEnabled);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const [scenarios, setScenarios] = useState<{ name: string; description: string }[]>([]);
+  const [scenarios, setScenarios] = useState(knownScenarios);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const restoreFocus = useRef<HTMLElement | null>(null);
@@ -106,7 +117,11 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     setActive(0);
     if (scenarios.length === 0)
       getSimInfo().then(
-        (info) => info.enabled && setScenarios(info.scenarios),
+        (info) => {
+          if (!info.enabled) return;
+          knownScenarios = info.scenarios;
+          setScenarios(info.scenarios);
+        },
         () => undefined, // the lab is unreachable: scenario commands are simply not offered
       );
     return () => restoreFocus.current?.focus();
