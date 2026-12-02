@@ -228,7 +228,10 @@ export function Brand() {
 function DeviceCard() {
   const unsettled = useApp((s) => s.sync.unsettled);
   const lastSuccessAt = useApp((s) => s.sync.lastSuccessAt);
-  const online = useApp((s) => s.browserOnline);
+  const browserOnline = useApp((s) => s.browserOnline);
+  // The browser can report a connection while every request still fails (server down, captive
+  // portal). Show what the app sees, so this card never says "online" beside an Offline header.
+  const online = useApp((s) => s.browserOnline && s.evaluation?.mode !== 'OFFLINE');
   const offlineReady = useApp((s) => s.offlineReady);
   const [, tick] = useState(0);
   useEffect(() => {
@@ -240,7 +243,7 @@ function DeviceCard() {
       <div className="flex items-center justify-between">
         <span className="text-muted">This device</span>
         <span className={online ? 'text-mode-healthy' : 'text-mode-offline'}>
-          {online ? 'online' : 'offline'}
+          {online ? 'online' : browserOnline ? 'server unreachable' : 'offline'}
         </span>
       </div>
       <div className="mt-2 flex items-baseline justify-between">

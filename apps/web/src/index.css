@@ -4,30 +4,32 @@
 @import '@fontsource-variable/bricolage-grotesque';
 
 /*
- * WebPulse design tokens: an instrument panel at night.
- * Neutral graphite surfaces so the six network-mode colours are the only loud thing on screen;
- * a cool off-white "phosphor" accent for interaction, so chrome never competes with the modes. All text tokens are >= 4.5:1 on every surface.
+ * WebPulse design tokens: an instrument panel at night, built on Radix Colors dark scales.
+ * Neutrals are Radix Slate (1 background, 2-4 surfaces, 5 and 7 borders, 11-12 text). The six
+ * network modes use the text step of Jade, Sky, Amber, Tomato, Red and Violet, so they stay the
+ * only loud thing on screen. Every text token is >= 4.5:1 on every surface; `faint` sits between
+ * Slate 10 and 11 because Slate has no step that is both quiet and readable at small sizes.
  */
 @theme {
-  --color-bg: #08090e;
-  --color-surface: #0e1017;
-  --color-surface-2: #151821;
-  --color-surface-3: #1c202b;
-  --color-line: #222634;
-  --color-line-strong: #2e3344;
-  --color-ink: #eceef4;
-  --color-muted: #a3a8ba;
-  --color-faint: #8b90a4;
-  --color-accent: #d3dae6;
-  --color-accent-ink: #0b0e1c;
+  --color-bg: #111113; /* slate-1 */
+  --color-surface: #18191b; /* slate-2 */
+  --color-surface-2: #212225; /* slate-3 */
+  --color-surface-3: #272a2d; /* slate-4 */
+  --color-line: #2e3135; /* slate-5 */
+  --color-line-strong: #43484e; /* slate-7 */
+  --color-ink: #edeef0; /* slate-12 */
+  --color-muted: #b0b4ba; /* slate-11 */
+  --color-faint: #90949d; /* between slate-10 and slate-11 */
+  --color-accent: #edeef0; /* slate-12 */
+  --color-accent-ink: #111113; /* slate-1 */
 
-  --color-mode-healthy: #34d399;
-  --color-mode-stable: #38bdf8;
-  --color-mode-degraded: #fbbf24;
-  --color-mode-critical: #fb7185;
-  --color-mode-offline: #f43f5e;
-  --color-mode-recovering: #a78bfa;
-  --color-risk: #f472b6;
+  --color-mode-healthy: #1fd8a4; /* jade-11 */
+  --color-mode-stable: #75c7f0; /* sky-11 */
+  --color-mode-degraded: #ffca16; /* amber-11 */
+  --color-mode-critical: #ff977d; /* tomato-11 */
+  --color-mode-offline: #ec5d5e; /* red-10 */
+  --color-mode-recovering: #baa7ff; /* violet-11 */
+  --color-risk: #ff8dcc; /* pink-11 */
 
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -102,7 +104,7 @@
   select {
     @apply cursor-pointer pr-8;
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23a3a8ba' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23b0b4ba' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.6rem center;
   }

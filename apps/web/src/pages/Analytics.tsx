@@ -103,7 +103,7 @@ function PeakLatency({ history }: { history: HistoryPoint[] }) {
           backdrop
           width={cardWidth}
           font={PEAK_FONT}
-          accent={mode ? MODE_HEX[mode] : '#8ea2ff'}
+          accent={mode ? MODE_HEX[mode] : MODE_HEX.STABLE}
           data={stats?.data ?? []}
           labels={stats?.labels ?? []}
           value={stats ? Math.round(stats.peak.v) : 0}
@@ -390,7 +390,7 @@ export default function Analytics() {
               <Readout
                 items={[
                   { label: 'EWMA', value: fmtMs(now.lat), color: 'var(--color-accent)' },
-                  { label: 'p50', value: fmtMs(now.p50), color: '#a3a8ba' },
+                  { label: 'p50', value: fmtMs(now.p50), color: '#b0b4ba' },
                 ]}
               />
             }
@@ -409,7 +409,7 @@ export default function Analytics() {
                 },
                 {
                   label: 'Median (10 s)',
-                  color: '#a3a8ba',
+                  color: '#b0b4ba',
                   dashed: true,
                   values: history.map((p) => p.p50LatencyMs),
                 },
@@ -422,15 +422,15 @@ export default function Analytics() {
             aside={
               <Readout
                 items={[
-                  { label: 'fail', value: pctFmt(now.fail), color: '#fb7185' },
-                  { label: 'timeout', value: pctFmt(now.timeout), color: '#fbbf24' },
+                  { label: 'fail', value: pctFmt(now.fail), color: MODE_HEX.CRITICAL },
+                  { label: 'timeout', value: pctFmt(now.timeout), color: MODE_HEX.DEGRADED },
                 ]}
               />
             }
           >
             <LineChart
               variant="glow"
-              glowColor={anyFailures ? '#fb7185' : MODE_HEX.HEALTHY}
+              glowColor={anyFailures ? MODE_HEX.CRITICAL : MODE_HEX.HEALTHY}
               title="Failure and timeout rate over the last five minutes"
               times={times}
               modes={modes}
@@ -439,12 +439,12 @@ export default function Analytics() {
               series={[
                 {
                   label: 'Failure rate',
-                  color: '#fb7185',
+                  color: MODE_HEX.CRITICAL,
                   values: history.map((p) => p.failureRate),
                 },
                 {
                   label: 'Timeout rate',
-                  color: '#fbbf24',
+                  color: MODE_HEX.DEGRADED,
                   dashed: true,
                   values: history.map((p) => p.timeoutRate),
                 },
@@ -463,12 +463,12 @@ export default function Analytics() {
                 {
                   label: 'risk',
                   value: now.risk === null ? 'n/a' : pctFmt(now.risk),
-                  color: '#f472b6',
+                  color: '#ff8dcc',
                 },
                 {
                   label: 'conf',
                   value: now.conf === null ? 'n/a' : pctFmt(now.conf),
-                  color: '#a78bfa',
+                  color: MODE_HEX.RECOVERING,
                 },
               ]}
             />
@@ -484,12 +484,12 @@ export default function Analytics() {
             series={[
               {
                 label: 'Forecast risk (15 s)',
-                color: '#f472b6',
+                color: '#ff8dcc',
                 values: history.map((p) => p.risk),
               },
               {
                 label: 'Confidence',
-                color: '#a78bfa',
+                color: MODE_HEX.RECOVERING,
                 dashed: true,
                 values: history.map((p) => p.confidence),
               },

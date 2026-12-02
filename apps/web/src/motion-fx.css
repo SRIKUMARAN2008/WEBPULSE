@@ -58,11 +58,11 @@
     opacity: 0;
   }
   .fx-glitch::before {
-    color: #22d3ee;
+    color: #75c7f0;
     animation: fx-glitch-a 0.65s steps(1, end) 0.05s both;
   }
   .fx-glitch::after {
-    color: #f43f5e;
+    color: #ec5d5e;
     animation: fx-glitch-b 0.65s steps(1, end) 0.05s both;
   }
   @keyframes fx-glitch-a {

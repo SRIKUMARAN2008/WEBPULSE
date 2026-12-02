@@ -51,12 +51,12 @@ export const MODE_STYLE: Record<
 };
 
 export const MODE_HEX: Record<NetworkMode, string> = {
-  HEALTHY: '#34d399',
-  STABLE: '#38bdf8',
-  DEGRADED: '#fbbf24',
-  CRITICAL: '#fb7185',
-  OFFLINE: '#f43f5e',
-  RECOVERING: '#a78bfa',
+  HEALTHY: '#1fd8a4',
+  STABLE: '#75c7f0',
+  DEGRADED: '#ffca16',
+  CRITICAL: '#ff977d',
+  OFFLINE: '#ec5d5e',
+  RECOVERING: '#baa7ff',
 };
 
 export const RISK_STYLE: Record<RiskCategory, string> = {
