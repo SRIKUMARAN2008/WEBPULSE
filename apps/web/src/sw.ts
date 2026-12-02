@@ -51,6 +51,16 @@ registerRoute(
   (options) => (strategy === 'cache-first' ? cacheFirst : swr).handle(options),
 );
 
+// Landing-page photos: not precached (they're ~0.7 MB and only one page uses them), but kept once
+// seen, so the page still looks right on an offline visit. Their file names never change.
+registerRoute(
+  ({ url, request }) =>
+    request.method === 'GET' &&
+    url.origin === self.location.origin &&
+    url.pathname.startsWith('/stream/'),
+  new CacheFirst({ cacheName: 'webpulse-stream-v1' }),
+);
+
 self.addEventListener('message', (event: ExtendableMessageEvent) => {
   const data = event.data as { type?: string; strategy?: Strategy } | null;
   if (data?.type === 'SET_STRATEGY' && data.strategy) {

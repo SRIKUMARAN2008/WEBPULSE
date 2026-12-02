@@ -460,7 +460,23 @@ export default function Landing() {
         />
       </header>
 
-      <main id="main">
+      <main id="main" className="relative">
+        {/* The corridor runs behind the hero copy; the scrims keep the headline legible and
+            fade it out before the live panel. */}
+        <ImageStreamHero
+          images={STREAM_IMAGES}
+          axis={48}
+          className="pointer-events-none absolute inset-x-0 top-0 h-[44rem] md:h-[52rem]"
+        >
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 40% 44% at 50% 44%, var(--color-bg) 40%, color-mix(in oklab, var(--color-bg) 70%, transparent) 70%, transparent 100%),linear-gradient(180deg, var(--color-bg) 2%, color-mix(in oklab, var(--color-bg) 40%, transparent) 22%, transparent 40%, transparent 62%, color-mix(in oklab, var(--color-bg) 85%, transparent) 84%, var(--color-bg))',
+            }}
+            aria-hidden
+          />
+        </ImageStreamHero>
         <ContainerScroll
           offset={['start start', 'end end']}
           titleComponent={
@@ -534,43 +550,6 @@ export default function Landing() {
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
-
-        <section aria-labelledby="where" className="mx-auto max-w-6xl px-4 pb-28 sm:px-6">
-          <div data-rise>
-            <ImageStreamHero
-              images={STREAM_IMAGES}
-              axis={56}
-              className="h-[400px] rounded-[28px] sm:h-[480px] border border-line bg-bg md:h-[600px]"
-            >
-              {/* Fades the corridor into the panel at the top and bottom so the copy stays legible. */}
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    'linear-gradient(180deg, var(--color-bg) 6%, color-mix(in oklab, var(--color-bg) 55%, transparent) 30%, transparent 48%, transparent 72%, color-mix(in oklab, var(--color-bg) 80%, transparent) 90%, var(--color-bg))',
-                }}
-                aria-hidden
-              />
-              <div className="relative z-10 flex h-full flex-col items-center justify-between px-6 py-10 text-center md:py-14">
-                <div>
-                  <p className="eyebrow">Where it earns its keep</p>
-                  <h2
-                    id="where"
-                    className="display mx-auto mt-3 max-w-2xl text-3xl font-medium leading-[1.05] md:text-5xl"
-                  >
-                    Built for the places
-                    <span className="block text-muted">the signal drops.</span>
-                  </h2>
-                </div>
-                <p className="mx-auto max-w-[48ch] text-sm leading-relaxed text-muted md:text-base">
-                  Trains between stations, mountain roads, the last minutes of in-flight Wi-Fi.
-                  WebPulse sees the slowdown coming and keeps your edits on the device until the
-                  line comes back.
-                </p>
-              </div>
-            </ImageStreamHero>
           </div>
         </section>
 

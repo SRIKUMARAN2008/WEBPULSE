@@ -3,8 +3,9 @@ import { cn } from '@/lib/utils';
 
 /*
  * Third-party UI component (copied in): Image Stream Hero by Ruixen UI, MIT as listed on 21st.dev
- * (https://21st.dev/@ruixen.ui/components/image-stream-hero). Unchanged apart from house formatting
- * and dropping Next.js's "use client" directive, which means nothing in this Vite app.
+ * (https://21st.dev/@ruixen.ui/components/image-stream-hero). Changed only for house formatting,
+ * dropping Next.js's "use client" directive (meaningless in this Vite app), and hiding a card's
+ * image if it fails to load, so an offline visit never shows broken-image alt text.
  */
 
 /* ── the corridor ────────────────────────────────────────────────
@@ -116,7 +117,7 @@ function keyframes(dir: 1 | -1, name: string, p: Required<CorridorPath>) {
 
 export type StreamImage = {
   src: string;
-  /** Only used if you drop the decorative treatment; the corridor is aria-hidden. */
+  /** Describes the photo for credits; not rendered, because the corridor is aria-hidden. */
   alt?: string;
 };
 
@@ -222,11 +223,15 @@ export function ImageStreamHero({
                   {img ? (
                     <img
                       src={img.src}
-                      alt={img.alt ?? ''}
+                      // The corridor is aria-hidden, so the images are decorative.
+                      alt=""
                       loading="lazy"
                       decoding="async"
                       className="h-full w-full object-cover"
                       draggable={false}
+                      onError={(e) => {
+                        e.currentTarget.style.visibility = 'hidden';
+                      }}
                     />
                   ) : null}
                 </div>
