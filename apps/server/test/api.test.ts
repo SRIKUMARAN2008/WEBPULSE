@@ -215,6 +215,23 @@ describe('sync push', () => {
     expect(log.rows).toHaveLength(2);
   });
 
+  it('stamps a batch in the order it was applied, so lists keep their order after sync', async () => {
+    const ids = [randomUUID(), randomUUID(), randomUUID()];
+    const res = await request(ctx.app)
+      .post('/api/sync/push')
+      .set('Authorization', ws.auth)
+      .send({
+        ops: ids.map((id, i) => op({ type: 'create', entityId: id, payload: { title: `t${i}` } })),
+      })
+      .expect(200);
+    const stamps = res.body.results.map((r: { entity: { updatedAt: string } }) =>
+      Date.parse(r.entity.updatedAt),
+    );
+    // Strictly increasing: one transaction's now() would give every row the same time.
+    expect(stamps[1]).toBeGreaterThan(stamps[0]);
+    expect(stamps[2]).toBeGreaterThan(stamps[1]);
+  });
+
   it('reports conflicts with the server state and blocks later ops on that entity', async () => {
     const id = randomUUID();
     await request(ctx.app)

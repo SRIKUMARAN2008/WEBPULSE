@@ -107,7 +107,7 @@ async function writeRow(
   if (insert) {
     const cols = ['workspace_id', 'id', ...fields, 'version', 'updated_at', 'deleted_at'];
     const params = cols.map((_, i) => `$${i + 1}`);
-    params[cols.length - 2] = 'now()';
+    params[cols.length - 2] = 'clock_timestamp()';
     params[cols.length - 1] = 'NULL';
     ({ rows } = await tx.query<Row>(
       `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${params.join(', ')}) RETURNING *`,
@@ -117,7 +117,7 @@ async function writeRow(
     const sets = fields.map((f, i) => `${f} = $${i + 3}`);
     ({ rows } = await tx.query<Row>(
       `UPDATE ${table} SET ${sets.join(', ')}, version = $${fields.length + 3},
-         updated_at = now(), deleted_at = ${deleted ? 'COALESCE(deleted_at, now())' : 'NULL'}
+         updated_at = clock_timestamp(), deleted_at = ${deleted ? 'COALESCE(deleted_at, now())' : 'NULL'}
        WHERE workspace_id = $1 AND id = $2 RETURNING *`,
       [workspaceId, id, ...vals, version],
     ));
