@@ -33,7 +33,7 @@
 > **Measure → Predict → Adapt → Recover → Verify**
 
 <p align="center">
-  <img src="docs/assets/screenshots/overview.png" alt="WebPulse overview: live network state, a 15-second forecast chart and the risk gauge" width="100%">
+  <img src="docs/assets/screenshots/overview.png" alt="WebPulse overview after a simulated outage: live network state, the 15-second forecast, the risk gauge and the Proactive response card timing each step before the first failure" width="100%">
 </p>
 
 ## Contents
