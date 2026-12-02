@@ -2,6 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { ALL_PATHS, openApp } from './helpers';
 
+// Scan the settled page. With motion on, a fixed wait can land mid-animation (the landing
+// headline's words fade in), and axe flags half-faded text as low contrast. Reduced motion
+// renders the same end state at once, so the result no longer depends on timing.
+test.use({ reducedMotion: 'reduce' });
+
 for (const path of ALL_PATHS) {
   test(`no serious accessibility violations on ${path}`, async ({ page }) => {
     await openApp(page, path);
