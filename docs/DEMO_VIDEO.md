@@ -18,6 +18,8 @@ A shot-by-shot script for the SNH'26 submission video. Record on the live app
 
 **Show:** the mode badge turning to Critical while the scenario phase still says _ramp_, and the event list naming each adaptation as it switches on.
 
+**Then (if time allows, or at 0:45 once the outage starts):** Overview → **Proactive response**. "This is the brief's example, live: the forecast warned, and it downloaded the resources it needs, queued non-critical requests, compressed its payloads and went offline-first, each one timed, and each one before the first request failed."
+
 ## 0:20–0:45 · What the problem is
 
 **Screen:** Landing page (`/welcome`), scroll through the hero slowly.
@@ -62,7 +64,7 @@ A shot-by-shot script for the SNH'26 submission video. Record on the live app
 
 **Screen:** DevTools → Network → Offline, then reload. The app opens with the data.
 
-**Say:** "Even with no network at all, it reloads with your work. 125 unit tests, 26 end-to-end tests, open source, and live at webpulse-eight.vercel.app."
+**Say:** "Even with no network at all, it reloads with your work. 139 unit tests, 26 end-to-end tests, open source, and live at webpulse-eight.vercel.app."
 
 ## After recording
 

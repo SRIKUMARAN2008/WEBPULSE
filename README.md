@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://webpulse-eight.vercel.app"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-webpulse--eight.vercel.app-8ea2ff?style=flat-square&logo=vercel&logoColor=white"></a>
   <a href="https://github.com/SRIKUMARAN2008/WEBPULSE/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/SRIKUMARAN2008/WEBPULSE/ci.yml?branch=main&style=flat-square&label=CI"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-125%20unit%20%C2%B7%2026%20e2e-34d399?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-139%20unit%20%C2%B7%2026%20e2e-34d399?style=flat-square">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-38bdf8?style=flat-square"></a>
   <br>
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white">
@@ -61,6 +61,7 @@ Most web apps only _react_ to the network: when it slows down, the app slows dow
 
 - **Live network monitoring:** every request feeds latency, jitter, failure and timeout features into a ring buffer.
 - **Short-term forecast:** a transparent statistical predictor scores degradation risk for the next 15 s, with an uncertainty cone and the reasons behind it.
+- **Proactive response, timed:** the overview replays the official example live. When the forecast warns, it ticks off _downloads required resources → queues non-critical requests → compresses future payloads → switches to offline-first_, each with its time after the warning and whether it came before the first failed request.
 - **Six network modes:** Healthy, Stable, Degraded, Critical, Offline and Recovering, driven by the forecast and the current state.
 - **Offline-first workspace:** tasks and notes live in IndexedDB; the service worker opens the app with no network at all.
 - **Lossless sync:** a persistent op queue with idempotency keys and exponential backoff, so nothing is lost or duplicated. Conflicts resolve as keep-mine, keep-server or merge.
@@ -73,15 +74,15 @@ Most web apps only _react_ to the network: when it slows down, the app slows dow
 
 Each mode sets behaviour in all seven adaptation areas of the challenge:
 
-| Area                 | What changes                                                                    |
-| -------------------- | ------------------------------------------------------------------------------- |
-| Resource loading     | Prefetches and warms the cache when risk rises; secondary panels pause          |
-| API calls            | Priority transport: background calls deferred, writes queued                    |
-| Sync frequency       | Interval and batch size per mode, exponential backoff on failure                |
-| Media quality        | Images requested at high, medium or low quality per mode                        |
-| Data compression     | Sync bodies gzipped (`CompressionStream`) when the network is degraded          |
-| Caching              | Service worker switches from stale-while-revalidate to cache-first              |
-| Computation location | Search and stats run on the server when healthy, locally in IndexedDB otherwise |
+| Area                 | What changes                                                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resource loading     | Prefetches and warms the cache when risk rises; secondary panels pause                                                                                         |
+| API calls            | Priority transport: sync pulls and list refreshes are background requests, deferred or queued until the network allows them; writes go into the saved op queue |
+| Sync frequency       | Interval and batch size per mode, exponential backoff on failure                                                                                               |
+| Media quality        | Images requested at high, medium or low quality per mode                                                                                                       |
+| Data compression     | Sync bodies gzipped (`CompressionStream`) when the network is degraded                                                                                         |
+| Caching              | Service worker switches from stale-while-revalidate to cache-first                                                                                             |
+| Computation location | Search and stats run on the server when healthy, locally in IndexedDB otherwise                                                                                |
 
 ## 📸 Screenshots
 

@@ -9,24 +9,44 @@ Each item is labelled **OFFICIAL** (from the track page) or **ENHANCEMENT** (our
 
 Web apps react to network conditions: when the network slows, the app slows. Build one that anticipates degradation before it happens and restructures how it operates.
 
-## Official requirements
+## Official requirements: checklist
 
-| #   | Requirement                                        | How WebPulse satisfies it                                                                                                            | Status |
-| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| O1  | Network monitoring                                 | Every API request plus adaptive probes record latency, outcome and timeouts into a bounded history (`RingBuffer`, `computeFeatures`) | done   |
-| O2  | Short-horizon connectivity prediction              | `HeuristicPredictor`: 15 s horizon, risk, category, confidence, contributors, time-to-threshold, or `INSUFFICIENT_EVIDENCE`          | done   |
-| O3  | Adapt resource loading                             | Prefetch / cache warm-up when risk rises; secondary panels pause in CRITICAL                                                         | done   |
-| O4  | Adapt API calls                                    | Priority transport: background calls deferred, writes queued                                                                         | done   |
-| O5  | Adapt sync frequency                               | Interval and batch size per mode, backoff on failure                                                                                 | done   |
-| O6  | Adapt media quality                                | `/api/media/:id?q=high\|med\|low`, chosen per mode                                                                                   | done   |
-| O7  | Adapt data compression                             | gzip (`CompressionStream`) of sync bodies when degraded                                                                              | done   |
-| O8  | Adapt caching                                      | Service worker: stale-while-revalidate ↔ cache-first                                                                                 | done   |
-| O9  | Adapt computation location                         | Search/stats on server when healthy, IndexedDB when degraded                                                                         | done   |
-| O10 | Offline capability                                 | Installable shell + IndexedDB-first workspace                                                                                        | done   |
-| O11 | Adaptive synchronisation                           | Persistent op queue, backoff, idempotency keys, conflict detection                                                                   | done   |
-| O12 | Measurable improvement under simulated degradation | Seeded scenario: reactive baseline vs WebPulse                                                                                       | done   |
+Every item below is built, wired into the running app, and covered by tests. "Where to see it" is for a reviewer with the app open; Sim Lab's `degrading-network` scenario exercises all of them in about 70 s.
 
-The official example: _predict degradation within ~15 s, then download required resources → queue non-critical requests → compress future payloads → switch to offline-first._ The default horizon is 15 s to match it.
+### Challenge: predict short-term connectivity and proactively modify…
+
+| #   | Requirement               | How WebPulse does it                                                                                                                                                                                                      | Where to see it                                   | Tests                                                 | Status |
+| --- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------- | ------ |
+| O3  | Resource loading          | Cache warm-up (page code, workspace data, med/low media) when forecast risk passes 40%; secondary panels pause in CRITICAL                                                                                                | Overview → Proactive response; event log          | `policy-backoff-engine.test.ts`                       | ✅     |
+| O4  | API calls                 | Priority transport. Background requests (sync pull, media-list refresh) are held in DEGRADED/RECOVERING; non-critical reads wait in a deferred-request queue and go out when the policy allows; writes go to the op queue | Overview → Adaptations → API calls ("· N queued") | `transport.test.ts`                                   | ✅     |
+| O5  | Synchronization frequency | Interval 3 s → 10 s → 20 s → paused, batch 50 → 20 → 5, exponential backoff on failure                                                                                                                                    | Sync Center; Overview → Sync frequency            | `policy-backoff-engine.test.ts`, `sync.test.ts`       | ✅     |
+| O6  | Media quality             | `/api/media/:id?q=high\|med\|low`, chosen per mode                                                                                                                                                                        | Workspace → media panel                           | `api.test.ts` (real PNG variants shrink with quality) | ✅     |
+| O7  | Data compression          | Sync bodies gzipped with `CompressionStream` when degraded; the server inflates them                                                                                                                                      | Workspace → sync line ("gzip −N KB")              | `api.test.ts` (gzip bodies)                           | ✅     |
+| O8  | Caching                   | Service worker switches stale-while-revalidate ↔ cache-first; app shell precached                                                                                                                                         | Overview → Caching                                | `policy-backoff-engine.test.ts`, `offline.spec.ts`    | ✅     |
+| O9  | Computation location      | Search and stats on the server when healthy, over IndexedDB when degraded or when the server fails                                                                                                                        | Workspace → search ("computed on …")              | `api.test.ts`, `sync-integration.test.ts`             | ✅     |
+
+### Example: "Connectivity degradation likely within 15 seconds." It proactively…
+
+| Step                                | How WebPulse does it                                                                                                     | Where to see it                                         | Tests                                      | Status |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------ | ------ |
+| Predicts degradation within 15 s    | `HeuristicPredictor`: 15 s horizon, risk, confidence, contributors, time-to-threshold ("Degradation likely within ~N s") | Overview → Forecast · next 15 s                         | `prediction.test.ts`, `evaluation.test.ts` | ✅     |
+| Downloads required resources        | `warmCaches()` on the first warning                                                                                      | Overview → Proactive response (timed after the warning) | `playbook.test.ts`                         | ✅     |
+| Queues non-critical requests        | Deferred-request queue in the transport; writes in the persistent op queue                                               | Proactive response; API calls row                       | `transport.test.ts`, `sync.test.ts`        | ✅     |
+| Compresses future payloads          | gzip of sync bodies from DEGRADED on                                                                                     | Proactive response                                      | `api.test.ts`                              | ✅     |
+| Switches to offline-first execution | Forecast risk ≥ 85% alone escalates to CRITICAL, before requests fail                                                    | Proactive response ("before failure"); mode badge       | `state.test.ts`, `simulation.spec.ts`      | ✅     |
+
+### Expected output: a working application demonstrating…
+
+| #   | Requirement                                        | How WebPulse does it                                                                                | Where to see it                    | Tests                                                          | Status |
+| --- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------- | ------ |
+| O1  | Network monitoring                                 | Every request plus adaptive probes record latency, outcome and timeouts into a bounded history      | Overview → Network state, timeline | `monitor.test.ts`                                              | ✅     |
+| O2  | Connectivity prediction                            | See the example table above                                                                         | Overview → Forecast                | `prediction.test.ts`                                           | ✅     |
+| O3  | Proactive resource management                      | Warm-up, request queueing and panel pausing driven by the forecast                                  | Overview → Proactive response      | `playbook.test.ts`, `transport.test.ts`                        | ✅     |
+| O11 | Adaptive synchronization                           | Persistent op queue, backoff, idempotency keys, conflict detection and resolution, cadence per mode | Sync Center                        | `sync.test.ts`, `sync-integration.test.ts`, `conflict.spec.ts` | ✅     |
+| O10 | Offline capability                                 | Installable, precached shell; IndexedDB-first workspace; reload with no network                     | DevTools → Offline, then reload    | `offline.spec.ts`                                              | ✅     |
+| O12 | Measurable improvement under simulated degradation | Seeded scenarios: reactive baseline vs queue-only vs WebPulse, in-browser and in `npm run bench`    | Benchmark page; `docs/benchmark/`  | `benchmark.test.ts`                                            | ✅     |
+
+**Known limits, stated openly:** mean warning lead is 4.3 s before the network counts as degraded (offline-first came about 17 s before the outage on `degrading-network`); recall is about 30%; on `flaky-commute` 3 of 6 outages start with no warning signs, so offline-first could not come early there.
 
 ## Enhancements
 
@@ -46,6 +66,7 @@ The official example: _predict degradation within ~15 s, then download required 
 
 ## Change log
 
-| Date       | Change                                                                                 |
-| ---------- | -------------------------------------------------------------------------------------- |
-| 1 Dec 2026 | File created from the plan. Live track page still to be re-checked by the participant. |
+| Date       | Change                                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1 Dec 2026 | File created from the plan. Live track page still to be re-checked by the participant.                                   |
+| 3 Dec 2026 | Rewritten as a checklist with app locations and tests; added the deferred-request queue and the Proactive response card. |

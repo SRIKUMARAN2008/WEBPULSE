@@ -14,6 +14,7 @@ import { NetworkTimeline, RiskGauge, TimelineLegend } from '../components/charts
 import { DemoGuide } from '../components/DemoGuide';
 import { ForecastHorizon } from '../components/ForecastHorizon';
 import { AdaptationPanel, EventList } from '../components/panels';
+import { ProactivePlaybook } from '../components/ProactivePlaybook';
 import {
   ALERT_MODES,
   AnimatedNumber,
@@ -274,6 +275,8 @@ export default function Overview() {
               model.
             </p>
           </Card>
+
+          <ProactivePlaybook />
 
           <Card title="Adaptations in effect" icon={SlidersHorizontal} className="flex-1">
             <AdaptationPanel policy={policy} />
