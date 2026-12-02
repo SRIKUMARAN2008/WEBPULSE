@@ -131,9 +131,14 @@ async function pull(): Promise<void> {
     });
     for (const change of res.changes) {
       // Local edits waiting to sync win until they are acked or resolved.
-      if (!unsettled.has(change.entity.id)) {
-        await adoptServerEntity(change.entityType, change.entity);
-      }
+      if (unsettled.has(change.entity.id)) continue;
+      // The user may have edited this item while the pull was in flight: `unsettled` was taken
+      // before that edit, so check the local copy itself. Adopting the older server state here
+      // would roll back the edit and make its queued op conflict with itself.
+      const local = (await db.get(STORE_FOR[change.entityType], change.entity.id)) as
+        LocalEntity | undefined;
+      if (local && local.version > local.syncedVersion) continue;
+      await adoptServerEntity(change.entityType, change.entity);
     }
     cursor = res.cursor;
     await setMeta(db, 'pullCursor', cursor);

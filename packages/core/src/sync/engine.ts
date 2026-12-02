@@ -16,6 +16,11 @@ export interface SyncEngineOptions {
   backoff?: BackoffConfig;
   /** Acked/discarded ops kept for the Sync Center before the oldest are pruned. */
   keepFinished?: number;
+  /**
+   * Upper bound on a batch's serialized size (UTF-8 bytes of the ops). Keeps a long offline
+   * backlog of large notes under the server's body limit, so a push can't fail on size forever.
+   */
+  maxBatchBytes?: number;
   newId?: () => string;
   /** Called for every server result, so the caller can update local entity state. */
   onResult?: (op: QueuedOp, result: OpResult) => void | Promise<void>;
@@ -60,6 +65,24 @@ const UNSETTLED: ReadonlySet<QueuedOpStatus> = new Set([
 ]);
 const BLOCKING: ReadonlySet<QueuedOpStatus> = new Set(['conflict', 'failed']);
 
+/** Well under the server's 512 KB JSON body limit, leaving room for the request envelope. */
+export const DEFAULT_MAX_BATCH_BYTES = 256 * 1024;
+
+/** UTF-8 byte length without relying on TextEncoder (keeps the core free of runtime globals). */
+export function utf8Length(text: string): number {
+  let bytes = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 0x80) bytes += 1;
+    else if (c < 0x800) bytes += 2;
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length) {
+      bytes += 4; // surrogate pair: one 4-byte code point
+      i++;
+    } else bytes += 3;
+  }
+  return bytes;
+}
+
 function defaultId(): string {
   return (globalThis as unknown as { crypto: { randomUUID(): string } }).crypto.randomUUID();
 }
@@ -91,6 +114,7 @@ export class SyncEngine {
   private readonly rng: Rng;
   private readonly backoffConfig: BackoffConfig;
   private readonly keepFinished: number;
+  private readonly maxBatchBytes: number;
   private readonly newId: () => string;
   private readonly onResult: SyncEngineOptions['onResult'];
   private seq = 0;
@@ -105,6 +129,7 @@ export class SyncEngine {
     this.rng = options.rng ?? Math.random;
     this.backoffConfig = options.backoff ?? DEFAULT_BACKOFF;
     this.keepFinished = options.keepFinished ?? 500;
+    this.maxBatchBytes = options.maxBatchBytes ?? DEFAULT_MAX_BATCH_BYTES;
     this.newId = options.newId ?? defaultId;
     this.onResult = options.onResult;
   }
@@ -178,11 +203,16 @@ export class SyncEngine {
     return (await this.store.all()).filter((op) => UNSETTLED.has(op.status)).length;
   }
 
-  /** Ops eligible to send now, in order, honouring per-entity blocking. */
+  /**
+   * Ops eligible to send now, in order, honouring per-entity blocking. A batch stops at
+   * `batchSize` ops or `maxBatchBytes` of serialized ops, whichever comes first; it always
+   * holds at least one op, so an op larger than the budget still goes out on its own.
+   */
   async selectBatch(batchSize: number): Promise<QueuedOp[]> {
     const ops = await this.list();
     const blocked = new Set<string>();
     const batch: QueuedOp[] = [];
+    let bytes = 0;
     for (const op of ops) {
       const key = entityKey(op.entityType, op.entityId);
       if (BLOCKING.has(op.status) || op.status === 'inflight') {
@@ -192,6 +222,9 @@ export class SyncEngine {
       if (op.status !== 'pending') continue;
       if (blocked.has(key)) continue;
       if (batch.length >= batchSize) break;
+      const size = utf8Length(JSON.stringify(toOperation(op)));
+      if (batch.length > 0 && bytes + size > this.maxBatchBytes) break;
+      bytes += size;
       batch.push(op);
     }
     return batch;

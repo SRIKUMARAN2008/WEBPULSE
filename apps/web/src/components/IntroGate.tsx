@@ -18,10 +18,26 @@ export const BOOT_LINES = [
 export const OVERLAY_CLASS =
   'fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-bg px-4';
 
-/** Automated browsers (the e2e suite) and `?nointro` skip straight to the app. */
+/** Set once the intro has played in this tab, so reloads (e.g. the offline demo) skip it. */
+const SEEN_KEY = 'webpulse.introSeen';
+
+function seenThisSession(): boolean {
+  try {
+    return sessionStorage.getItem(SEEN_KEY) === '1';
+  } catch {
+    return false; // storage blocked: play it, as before
+  }
+}
+
+/**
+ * The intro plays once per tab session. Reloads, automated browsers (the e2e suite) and
+ * `?nointro` skip straight to the app; `?intro` replays it.
+ */
 export function skipIntro(): boolean {
   if (typeof window === 'undefined') return true;
-  return navigator.webdriver || new URLSearchParams(location.search).has('nointro');
+  const params = new URLSearchParams(location.search);
+  if (params.has('intro')) return false;
+  return navigator.webdriver || params.has('nointro') || seenThisSession();
 }
 
 let resolveIntroDone: () => void = () => {};
@@ -33,6 +49,11 @@ export const introDone = new Promise<void>((resolve) => {
   resolveIntroDone = resolve;
 });
 export function markIntroDone() {
+  try {
+    sessionStorage.setItem(SEEN_KEY, '1');
+  } catch {
+    // storage blocked: the intro just plays again next time
+  }
   resolveIntroDone();
 }
 if (skipIntro()) markIntroDone();

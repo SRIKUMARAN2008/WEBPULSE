@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../src/rng.js';
 import type { Entity, Operation, OpResult } from '../src/schemas.js';
-import { SyncEngine, type SyncTransport } from '../src/sync/engine.js';
+import { SyncEngine, utf8Length, type SyncTransport } from '../src/sync/engine.js';
 import { MemoryQueueStore } from '../src/sync/store.js';
 
 let idCounter = 0;
@@ -92,7 +92,7 @@ class FakeServer implements SyncTransport {
   }
 }
 
-function setup() {
+function setup(options: { maxBatchBytes?: number } = {}) {
   const server = new FakeServer();
   const store = new MemoryQueueStore();
   let now = 1_000;
@@ -102,6 +102,7 @@ function setup() {
     now: () => now,
     rng: createRng(1),
     newId: uuid,
+    maxBatchBytes: options.maxBatchBytes,
   });
   const advance = (ms: number) => {
     now += ms;
@@ -191,6 +192,32 @@ describe('SyncEngine', () => {
     expect((await engine.runOnce({ batchSize: 3, compress: false })).sent).toBe(3);
     const reports = await engine.drain({ batchSize: 3, compress: false });
     expect(reports.map((r) => r.sent)).toEqual([3, 1, 0]);
+  });
+
+  it('splits a backlog of large ops into batches under the byte budget', async () => {
+    const { server, engine, op } = setup({ maxBatchBytes: 50_000 });
+    // A long offline session of big note edits: 12 x ~20 KB would be ~240 KB in one push.
+    for (let i = 0; i < 12; i++) {
+      await engine.enqueue(op('create', uuid(), 0, { title: `n${i}`, body: 'x'.repeat(20_000) }));
+    }
+    const reports = await engine.drain(RUN);
+    expect(reports.map((r) => r.sent)).toEqual([2, 2, 2, 2, 2, 2, 0]);
+    expect(server.applyCount).toBe(12);
+  });
+
+  it('still sends a single op that is larger than the byte budget', async () => {
+    const { engine, op } = setup({ maxBatchBytes: 1_000 });
+    await engine.enqueue(op('create', uuid(), 0, { body: 'y'.repeat(5_000) }));
+    await engine.enqueue(op('create', uuid(), 0));
+    expect((await engine.runOnce(RUN)).sent).toBe(1);
+    expect((await engine.runOnce(RUN)).sent).toBe(1);
+  });
+
+  it('counts UTF-8 bytes, not UTF-16 code units', () => {
+    expect(utf8Length('abc')).toBe(3);
+    expect(utf8Length('é')).toBe(2);
+    expect(utf8Length('€')).toBe(3);
+    expect(utf8Length('😀')).toBe(4);
   });
 
   it('holds later ops for an entity across batches after a conflict', async () => {

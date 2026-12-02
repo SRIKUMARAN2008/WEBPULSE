@@ -89,7 +89,8 @@ export function createApp({ config, db, sims = new SimSessionStore(db) }: AppDep
 
   const api = express.Router();
   // Control routes first: they are exempt from fault injection so Reset always works.
-  api.use('/sim', simRoutes(sims, config));
+  // Rate-limited like other writes: creating sessions writes rows on a public deployment.
+  api.use('/sim', writeLimiter, simRoutes(sims, config));
   if (config.SIMULATION_ENABLED) {
     api.use(simulation(sims, config.SIM_HANG_MS, config.SIM_DROP_MODE));
   }

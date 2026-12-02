@@ -15,6 +15,10 @@ Base path: `/api`. JSON in and out. Entity routes need `Authorization: Bearer <t
 
 Errors are `{ "error": string }`, plus `issues` for validation failures. No stack traces are returned.
 
+- JSON bodies are limited to 512 KB (after gzip is inflated); larger bodies get `413`.
+- Writes, sync and the simulation control routes share a per-IP rate limit (`RATE_LIMIT_PER_MIN`, default 1200); over it, `429`.
+- Two requests racing to write the same op or create the same entity: the loser gets `409 { "error": "concurrent write, retry" }`. Retrying with the same op id or `Idempotency-Key` returns the stored result.
+
 ## Health and monitoring
 
 | Method | Path      | Notes                                                                      |
@@ -65,7 +69,7 @@ Same routes under `/notes`. REST writes and sync share one code path, so both ar
 }
 ```
 
-Up to 200 ops, applied in order in one transaction. Response: `{ results: OpResult[], serverTime }`, where each result is
+Up to 200 ops, applied in order in one transaction. The web client also caps each push at 256 KB of ops, so a long offline backlog of large notes goes out in several pushes instead of one that would exceed the body limit. Response: `{ results: OpResult[], serverTime }`, where each result is
 `{ opId, status: "applied"|"conflict"|"rejected", replayed, entityType, entityId, entity, error? }`.
 
 - A known `opId` returns its stored result with `replayed: true`. It is never applied twice.

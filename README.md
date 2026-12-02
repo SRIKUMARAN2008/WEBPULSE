@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://webpulse-eight.vercel.app"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-webpulse--eight.vercel.app-8ea2ff?style=flat-square&logo=vercel&logoColor=white"></a>
   <a href="https://github.com/SRIKUMARAN2008/WEBPULSE/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/SRIKUMARAN2008/WEBPULSE/ci.yml?branch=main&style=flat-square&label=CI"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-108%20unit%20%C2%B7%2024%20e2e-34d399?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-115%20unit%20%C2%B7%2026%20e2e-34d399?style=flat-square">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-38bdf8?style=flat-square"></a>
   <br>
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white">
@@ -170,6 +170,8 @@ npm run dev:local                              # API + app on port 8787
 
 Offline reload needs the service worker, so test it on the built app (port 8787), not the Vite dev server.
 
+The intro plays once per browser tab; reloads go straight to the app. Add `?intro` to the URL to replay it, or `?nointro` to skip it.
+
 <details>
 <summary><b>All scripts</b></summary>
 
@@ -273,7 +275,8 @@ Locally, `neon env pull` writes both URLs to `.env.local` (gitignored), and `npm
 - **Predictor:** a statistical heuristic (logistic of hand-weighted features). No machine-learning model and no external dataset are used. Weights and thresholds are hand-set, not fitted to the benchmark scenarios.
 - **AI assistance:** an AI coding assistant was used during development. All code is understood and explainable by the participant.
 - **Third-party libraries:**
-  - Runtime: Zod, Express, helmet, cors, express-rate-limit, node-postgres (pg), PGlite, tsx, React, React Router, zustand, idb, lucide-react (icons), Fontsource (Bricolage Grotesque, Geist, Geist Mono fonts).
+  - Runtime: Zod, Express, helmet, cors, express-rate-limit, node-postgres (pg), PGlite, tsx, React, React Router, zustand, idb, lucide-react (icons), clsx and tailwind-merge (class names), Fontsource (Bricolage Grotesque, Geist, Geist Mono fonts).
+  - Animation (intro and landing page only): Motion (`motion`), GSAP with ScrollTrigger and SplitText, Lenis (smooth scrolling).
   - Build and offline: TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, Workbox, esbuild, Neon config (`@neon/config`, `@neon/env`).
   - Testing and tooling: Vitest, supertest, fake-indexeddb, Playwright, axe-core (via `@axe-core/playwright`), ESLint (+ react-hooks plugin), typescript-eslint, Prettier.
   - Charts are hand-written SVG; no charting library is used.

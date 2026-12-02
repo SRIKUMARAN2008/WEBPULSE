@@ -51,6 +51,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@neon/config": "^1.14.13",
+    "@neon/env": "^2.1.16",
     "@types/node": "^22.20.7",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
@@ -63,9 +65,5 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "esbuild@0.25.12": true
-  },
-  "dependencies": {
-    "@neon/config": "^1.14.13",
-    "@neon/env": "^2.1.16"
   }
 }
