@@ -204,6 +204,26 @@ function Banner() {
 
 /* ---------------------------------------------------------------- sidebar */
 
+/**
+ * Offered when a new deploy's service worker is waiting. Without it a returning visitor keeps the
+ * cached build until every tab closes, so it is shown on the landing page as well as in the shell.
+ */
+export function UpdateNotice({ className = '' }: { className?: string }) {
+  const updateAvailable = useApp((s) => s.updateAvailable);
+  if (!updateAvailable) return null;
+  return (
+    <div
+      role="status"
+      className={`flex flex-wrap items-center gap-3 border-t border-line bg-accent/10 px-4 py-2 text-sm sm:px-6 ${className}`}
+    >
+      A new version of WebPulse is ready.
+      <button className="btn btn-sm btn-primary" onClick={() => void applyUpdate()}>
+        Reload to update
+      </button>
+    </div>
+  );
+}
+
 export function Brand() {
   return (
     <div className="flex items-center gap-2.5">
@@ -412,7 +432,6 @@ function useShellSounds(pathname: string, mode: NetworkMode | undefined, palette
 
 export function Shell({ children }: { children: ReactNode }) {
   const [announcement, setAnnouncement] = useState('');
-  const updateAvailable = useApp((s) => s.updateAvailable);
   const mode = useApp((s) => s.evaluation?.mode);
   const [menuOpen, setMenuOpen] = useState(false);
   const palette = useCommandPalette();
@@ -490,14 +509,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
           <Heartbeat mode={mode} />
           <Banner />
-          {updateAvailable && (
-            <div className="flex flex-wrap items-center gap-3 border-t border-line bg-accent/10 px-4 py-2 text-sm sm:px-6">
-              A new version of WebPulse is ready.
-              <button className="btn btn-sm btn-primary" onClick={() => void applyUpdate()}>
-                Reload to update
-              </button>
-            </div>
-          )}
+          <UpdateNotice />
         </header>
         <main id="main" className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-7 sm:px-6 lg:px-8">
           {children}

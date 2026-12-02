@@ -13,7 +13,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { ForecastHorizon } from '@/components/ForecastHorizon';
 import { NetworkTimeline } from '@/components/charts';
-import { Brand } from '@/components/Shell';
+import { Brand, UpdateNotice } from '@/components/Shell';
 import { ContainerScroll } from '@/components/ui/container-scroll-animation';
 import { ImageStreamHero, type StreamImage } from '@/components/ui/image-stream-hero';
 import {
@@ -442,6 +442,7 @@ export default function Landing() {
             </Link>
           </div>
         </div>
+        <UpdateNotice className="justify-center" />
         <div
           data-progress
           className="absolute inset-x-0 -bottom-px h-px origin-left bg-[var(--mode)]"
