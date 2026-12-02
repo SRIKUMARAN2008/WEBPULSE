@@ -2,6 +2,7 @@ import type { Contributor, Prediction } from '@webpulse/core';
 import {
   Activity,
   ArrowRight,
+  ArrowRightLeft,
   ChartSpline,
   FlaskConical,
   Radar,
@@ -26,6 +27,12 @@ import {
   Stat,
 } from '../components/ui';
 import { Reveal } from '@/components/ui/scroll-reveal';
+import {
+  formatBrowserConnection,
+  switchNetworkAdvice,
+  useBrowserConnection,
+  type SwitchAdvice,
+} from '../lib/connection';
 import { useApp } from '../stores/app';
 
 const FEATURE_LABEL: Record<string, string> = {
@@ -66,6 +73,50 @@ function Why({ contributors }: { contributors: Contributor[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Suggests switching networks. WebPulse cannot see or change networks; the user decides. */
+function SwitchNetworkAdvice({ advice }: { advice: SwitchAdvice | null }) {
+  return (
+    <div role="status" aria-live="polite">
+      {advice && (
+        <div
+          className={`mt-5 flex items-start gap-3 rounded-xl border px-3.5 py-3 text-sm ${
+            advice.severity === 'critical'
+              ? 'border-mode-critical/30 bg-mode-critical/[0.07]'
+              : 'border-mode-degraded/30 bg-mode-degraded/[0.07]'
+          }`}
+        >
+          <ArrowRightLeft
+            className={`mt-0.5 h-4 w-4 shrink-0 ${
+              advice.severity === 'critical' ? 'text-mode-critical' : 'text-mode-degraded'
+            }`}
+            strokeWidth={1.75}
+            aria-hidden
+          />
+          <div className="min-w-0">
+            <p className="font-medium text-ink">{advice.title}</p>
+            <p className="mt-0.5 text-muted">{advice.body}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The browser's own estimate (Network Information API). Hidden where the API is missing. */
+function BrowserConnectionChip() {
+  const label = formatBrowserConnection(useBrowserConnection());
+  if (!label) return null;
+  return (
+    <span
+      className="chip font-mono text-xs font-normal text-muted"
+      title="Browser's estimate from the Network Information API. Browsers do not reveal the Wi-Fi name or signal strength."
+    >
+      <span className="sr-only">Browser connection estimate: </span>
+      {label}
+    </span>
   );
 }
 
@@ -115,6 +166,7 @@ export default function Overview() {
   const { features: f, prediction: p, policy } = evaluation;
   const mode = MODE_STYLE[evaluation.mode];
   const slope = f.latencySlopeMsPerS;
+  const advice = switchNetworkAdvice(evaluation, lastSample?.simulated === true);
 
   return (
     <>
@@ -126,7 +178,12 @@ export default function Overview() {
             title="Network state"
             icon={Activity}
             className="overflow-hidden"
-            aside={lastSample?.simulated ? <SimBadge /> : null}
+            aside={
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <BrowserConnectionChip />
+                {lastSample?.simulated ? <SimBadge /> : null}
+              </div>
+            }
           >
             <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
@@ -159,6 +216,7 @@ export default function Overview() {
                 <div className="text-xs text-muted">smoothed latency</div>
               </div>
             </div>
+            <SwitchNetworkAdvice advice={advice} />
             <div className="mt-5">
               <ForecastHorizon evaluation={evaluation} history={history} />
             </div>

@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://webpulse-eight.vercel.app"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-webpulse--eight.vercel.app-8ea2ff?style=flat-square&logo=vercel&logoColor=white"></a>
   <a href="https://github.com/SRIKUMARAN2008/WEBPULSE/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/SRIKUMARAN2008/WEBPULSE/ci.yml?branch=main&style=flat-square&label=CI"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-115%20unit%20%C2%B7%2026%20e2e-34d399?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-124%20unit%20%C2%B7%2026%20e2e-34d399?style=flat-square">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-38bdf8?style=flat-square"></a>
   <br>
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white">
@@ -62,6 +62,7 @@ Most web apps only _react_ to the network: when it slows down, the app slows dow
 - **Six network modes:** Healthy, Stable, Degraded, Critical, Offline and Recovering, driven by the forecast and the current state.
 - **Offline-first workspace:** tasks and notes live in IndexedDB; the service worker opens the app with no network at all.
 - **Lossless sync:** a persistent op queue with idempotency keys and exponential backoff, so nothing is lost or duplicated. Conflicts resolve as keep-mine, keep-server or merge.
+- **Switch-network advice:** when the forecast or the current state turns bad, the overview suggests moving to another network before it gets worse, next to the browser's own connection estimate (Network Information API, where supported).
 - **Real fault injection:** the Simulation Lab makes the _server_ inject latency, 503s, hangs and dropped connections into one tab's requests.
 - **Built-in benchmark:** a conventional reactive client and WebPulse run side by side on the same seeded scenario.
 - **Polished UI:** command menu (<kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>⌘</kbd> <kbd>K</kbd>), a self-ticking demo guide, hand-written SVG charts, WCAG AA contrast (axe-tested) and a mobile layout.
@@ -144,6 +145,13 @@ Its outages start with no warning signs, so there is nothing to predict, and Web
 <summary><b>What does it cost?</b></summary>
 
 While the network is degrading, WebPulse syncs less often, so a write waits about 1.7 s longer on average for server confirmation (8.5 s vs 10.2 s). The write is saved in the local queue the whole time, and the UI shows it as `pending`.
+
+</details>
+
+<details>
+<summary><b>Why doesn't it show the Wi-Fi name and signal strength, or switch to a stronger network?</b></summary>
+
+A web page can't. Browsers don't expose the Wi-Fi name, signal strength or saved networks (they would reveal where someone is), and only the operating system can change networks. Signal strength would also be the wrong measure: full bars can sit in front of a dead connection, while WebPulse measures what the user actually gets from every request. So WebPulse _suggests_ switching when its forecast turns bad and leaves the choice to the user. Switching networks on its own would also cut off requests mid-flight, which is the kind of loss WebPulse exists to prevent.
 
 </details>
 
