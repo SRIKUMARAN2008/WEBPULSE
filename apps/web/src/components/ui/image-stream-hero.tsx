@@ -2,7 +2,8 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 /*
- * Third-party UI component (copied in): Image Stream Hero. Unchanged apart from house formatting
+ * Third-party UI component (copied in): Image Stream Hero by Ruixen UI, MIT as listed on 21st.dev
+ * (https://21st.dev/@ruixen.ui/components/image-stream-hero). Unchanged apart from house formatting
  * and dropping Next.js's "use client" directive, which means nothing in this Vite app.
  */
 
