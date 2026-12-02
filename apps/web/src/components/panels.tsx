@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import type { AdaptationPolicy } from '@webpulse/core';
 import { policyFor } from '@webpulse/core';
 import {
@@ -11,7 +12,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useApp, type AppEvent, type EventKind } from '../stores/app';
-import { fmtTime } from './ui';
+import { EVENT_ROW_CLASS, EventRowBody } from './event-row';
+
+const AnimatedEventRows = lazy(() => import('./event-list-animated'));
 
 const HEALTHY = policyFor('HEALTHY', null);
 
@@ -122,15 +125,6 @@ export function AdaptationPanel({ policy }: { policy: AdaptationPolicy }) {
   );
 }
 
-const KIND_STYLE: Record<EventKind, { text: string; dot: string }> = {
-  transition: { text: 'text-accent', dot: 'bg-accent' },
-  adaptation: { text: 'text-mode-degraded', dot: 'bg-mode-degraded' },
-  sync: { text: 'text-mode-healthy', dot: 'bg-mode-healthy' },
-  prefetch: { text: 'text-mode-stable', dot: 'bg-mode-stable' },
-  info: { text: 'text-muted', dot: 'bg-faint' },
-  warning: { text: 'text-mode-critical', dot: 'bg-mode-critical' },
-};
-
 export function EventList({ limit = 12, kinds }: { limit?: number; kinds?: EventKind[] }) {
   const events = useApp((s) => s.events);
   const shown: AppEvent[] = (kinds ? events.filter((e) => kinds.includes(e.kind)) : events).slice(
@@ -144,25 +138,21 @@ export function EventList({ limit = 12, kinds }: { limit?: number; kinds?: Event
       </p>
     );
   return (
-    <ol className="scroll-thin relative max-h-[28rem] overflow-y-auto pr-1 text-sm">
+    <div className="scroll-thin relative max-h-[28rem] overflow-y-auto pr-1 text-sm">
       <span className="absolute bottom-2 left-[5px] top-2 w-px bg-line" aria-hidden />
-      {shown.map((e) => (
-        <li key={e.id} className="relative flex gap-3 py-1.5 pl-5">
-          <span
-            className={`absolute left-0.5 top-[13px] h-[7px] w-[7px] rounded-full ring-4 ring-surface ${KIND_STYLE[e.kind].dot}`}
-            aria-hidden
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline gap-2">
-              <span className={`font-mono text-xs capitalize ${KIND_STYLE[e.kind].text}`}>
-                {e.kind}
-              </span>
-              <time className="num ml-auto shrink-0 text-[11px] text-faint">{fmtTime(e.t)}</time>
-            </div>
-            <p className="break-words text-[13px] leading-snug text-ink/90">{e.message}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
+      <Suspense
+        fallback={
+          <ol>
+            {shown.map((e) => (
+              <li key={e.id} className={EVENT_ROW_CLASS}>
+                <EventRowBody e={e} />
+              </li>
+            ))}
+          </ol>
+        }
+      >
+        <AnimatedEventRows events={shown} />
+      </Suspense>
+    </div>
   );
 }

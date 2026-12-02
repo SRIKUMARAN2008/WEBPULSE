@@ -146,7 +146,7 @@ export function PageHeader({
       <div className="min-w-0 animate-rise">
         <h1 className="display text-3xl font-medium leading-none sm:text-4xl">{title}</h1>
         {description && (
-          <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-muted">{description}</p>
+          <p className="mt-3 max-w-[54ch] text-[15px] leading-relaxed text-muted">{description}</p>
         )}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

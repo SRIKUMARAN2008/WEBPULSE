@@ -309,7 +309,7 @@ function DemoConflict() {
               <span className="grid h-7 w-7 place-items-center rounded-lg border border-line bg-surface-2">
                 <step.icon className="h-3.5 w-3.5 text-muted" strokeWidth={1.75} aria-hidden />
               </span>
-              <span className="num text-[10px] text-faint">0{k + 1}</span>
+              <span className="num text-[11px] text-faint">0{k + 1}</span>
             </div>
             <p className="mt-2 text-xs font-medium">{step.title}</p>
             <p className="mt-0.5 text-[11px] leading-snug text-faint">{step.body}</p>

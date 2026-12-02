@@ -5,7 +5,7 @@
  *
  *   .fx-impact     impact shake: the network just failed (CRITICAL / OFFLINE)
  *   .fx-glitch     a short signal-loss glitch on text; needs data-text={same text}
- *   .fx-overshoot  pops in past its size and settles: a new mode badge, a new pending chip
+ *   .fx-pop        grows in and settles, no bounce: a new mode badge, a new pending chip
  *   .fx-sweep      a light sweep across the element while work is in progress (sync replay)
  *   .fx-burst      a ring and sparks around an icon: the work finished (everything synced)
  *
@@ -118,15 +118,15 @@
     }
   }
 
-  /* Overshoot: scales a little past full size and springs back. */
-  .fx-overshoot {
+  /* Pop: grows in from slightly small and settles on an exponential ease-out, no bounce. */
+  .fx-pop {
     display: inline-flex;
-    animation: fx-overshoot 0.5s cubic-bezier(0.34, 1.7, 0.64, 1) both;
+    animation: fx-pop 0.45s var(--ease-out-expo) both;
   }
-  @keyframes fx-overshoot {
+  @keyframes fx-pop {
     from {
       opacity: 0;
-      scale: 0.6;
+      scale: 0.8;
     }
     to {
       opacity: 1;

@@ -27,6 +27,7 @@ import {
 import { useSmoothScroll } from '@/lib/smooth-scroll';
 import { useApp } from '@/stores/app';
 import { useLandingMotion } from './landing-motion';
+import { useTraceDraw } from './use-trace-draw';
 
 /*
  * Landing page at /welcome, outside the dashboard shell. The hero is the container-scroll
@@ -193,6 +194,7 @@ function useLiveStatus() {
 /** The closing call to action: one framed panel, one headline, one live line, two ways in. */
 function CtaPanel() {
   const live = useLiveStatus();
+  const baseTrace = useTraceDraw<SVGPathElement>();
   return (
     <section aria-labelledby="try" className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
       <div
@@ -223,8 +225,8 @@ function CtaPanel() {
           aria-hidden
         >
           <path
+            ref={baseTrace}
             d={TRACE}
-            pathLength={2000}
             fill="none"
             stroke="var(--mode)"
             strokeOpacity={0.22}
@@ -369,11 +371,10 @@ function SiteFooter() {
           className="display translate-y-[22%] text-center font-medium leading-[0.8]"
           style={{
             fontSize: 'clamp(4.5rem, 19vw, 17rem)',
-            backgroundImage:
-              'linear-gradient(180deg, color-mix(in oklab, var(--mode) 35%, var(--color-line-strong)), transparent 85%)',
-            WebkitBackgroundClip: 'text',
-            backgroundClip: 'text',
-            color: 'transparent',
+            // A solid tint faded out by a mask: the same fade as before, without gradient-clipped text.
+            color: 'color-mix(in oklab, var(--mode) 35%, var(--color-line-strong))',
+            maskImage: 'linear-gradient(180deg, black, transparent 85%)',
+            WebkitMaskImage: 'linear-gradient(180deg, black, transparent 85%)',
           }}
         >
           WebPulse

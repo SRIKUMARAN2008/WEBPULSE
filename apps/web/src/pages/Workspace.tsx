@@ -286,7 +286,7 @@ function Segmented<T extends string>({
           }`}
         >
           {o.label}
-          <span className="num text-[10px] text-faint">{o.count}</span>
+          <span className="num text-[11px] text-faint">{o.count}</span>
         </button>
       ))}
     </div>
@@ -563,7 +563,7 @@ function ComputeSides() {
               <span className="flex items-center gap-1.5 text-sm">
                 {s.label}
                 {on && (
-                  <span className="chip border-accent/40 bg-accent/10 px-1.5! py-0! text-[10px] text-accent">
+                  <span className="chip border-accent/40 bg-accent/10 px-1.5! py-0! text-[11px] text-accent">
                     active
                   </span>
                 )}

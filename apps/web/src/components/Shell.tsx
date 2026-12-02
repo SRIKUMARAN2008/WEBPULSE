@@ -135,7 +135,7 @@ function StatusPill() {
   if (!evaluation)
     return (
       <span className="flex items-center gap-2 text-sm text-muted">
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-faint" aria-hidden />
+        <span className="h-1.5 w-1.5 rounded-full bg-faint" aria-hidden />
         Measuring…
       </span>
     );
@@ -163,7 +163,7 @@ function StatusPill() {
       {unsettled > 0 && (
         <NavLink
           to="/sync"
-          className="chip fx-overshoot border-mode-degraded/40 bg-mode-degraded/10 text-mode-degraded hover:bg-mode-degraded/20"
+          className="chip fx-pop border-mode-degraded/40 bg-mode-degraded/10 text-mode-degraded hover:bg-mode-degraded/20"
           title="Local changes waiting to sync"
         >
           {unsettled} pending
@@ -171,7 +171,7 @@ function StatusPill() {
       )}
       {simulated && <SimBadge />}
       {/* Keyed on the mode so each change pops the new badge in. */}
-      <span key={evaluation.mode} className="fx-overshoot">
+      <span key={evaluation.mode} className="fx-pop">
         <ModeBadge mode={evaluation.mode} />
       </span>
     </div>
@@ -260,7 +260,7 @@ function DeviceCard() {
         }
       >
         <span
-          className={`h-1.5 w-1.5 rounded-full ${offlineReady ? 'bg-mode-healthy' : 'animate-pulse bg-faint'}`}
+          className={`h-1.5 w-1.5 rounded-full ${offlineReady ? 'bg-mode-healthy' : 'bg-faint'}`}
           aria-hidden
         />
         {offlineReady ? 'Opens offline' : 'Preparing offline copy…'}

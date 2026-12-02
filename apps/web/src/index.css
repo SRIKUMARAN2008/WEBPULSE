@@ -1,7 +1,19 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
-@import '@fontsource-variable/bricolage-grotesque';
+
+/* Satoshi (Indian Type Foundry, ITF Free Font License) for display text; Geist stays the body
+   face. Served from Fontshare's CDN, as the licence allows: it forbids putting the font file in a
+   public repository, so it isn't committed. The browser caches it for 7 days, so headings keep it
+   offline after one online visit and fall back to Geist otherwise. */
+@font-face {
+  font-family: 'Satoshi';
+  src: url('https://cdn.fontshare.com/wf/NWBQYJIM7GCZ5XWD7D26ARB3VDY55ZRT/K63EV2KZIGKLE7RANQ2U42S6SVHU5RJ7/X6XYTKIVDUW7GZTZPZNN4EUM5KH54KHF.woff2')
+    format('woff2');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 /*
  * WebPulse design tokens: an instrument panel at night, built on Radix Colors dark scales.
@@ -33,7 +45,7 @@
 
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  --font-display: 'Bricolage Grotesque Variable', 'Geist Variable', ui-sans-serif, sans-serif;
+  --font-display: 'Satoshi', 'Geist Variable', ui-sans-serif, sans-serif;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -151,7 +163,6 @@
   }
   .display {
     font-family: var(--font-display);
-    font-variation-settings: 'wdth' 90;
     letter-spacing: -0.03em;
   }
 
