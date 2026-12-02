@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://webpulse-eight.vercel.app"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-webpulse--eight.vercel.app-8ea2ff?style=flat-square&logo=vercel&logoColor=white"></a>
   <a href="https://github.com/SRIKUMARAN2008/WEBPULSE/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/SRIKUMARAN2008/WEBPULSE/ci.yml?branch=main&style=flat-square&label=CI"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-124%20unit%20%C2%B7%2026%20e2e-34d399?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-125%20unit%20%C2%B7%2026%20e2e-34d399?style=flat-square">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-38bdf8?style=flat-square"></a>
   <br>
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white">
@@ -28,7 +28,7 @@
 
 ---
 
-**WebPulse** is a predictive, network-aware web app built for **SNH'26 · Web Development track · challenge SNH-WD-04**. It measures real network conditions, forecasts degradation about 15 seconds ahead, adapts _before_ the network fails, keeps working offline, and syncs without losing or duplicating data.
+**WebPulse** is a predictive, network-aware web app built for **SNH'26 · Web Development track · challenge SNH-WD-04**. It measures real network conditions, forecasts the risk of degradation over the next 15 seconds, adapts _before_ the network fails, keeps working offline, and syncs without losing or duplicating data.
 
 > **Measure → Predict → Adapt → Recover → Verify**
 
@@ -125,7 +125,9 @@ The baseline against the queue shows what the **queue** buys. The queue against 
 
 **What the prediction adds over a plain queue.** On the degrading network, WebPulse sees trouble coming and backs off before the outage. It sent 1 failing sync request instead of 18, 61% fewer bytes, and drained the backlog sooner. **What it costs:** it syncs less often while the network is degrading, so on average a write waited 1.7 s longer before the server confirmed it (it was safe in the local queue all along). On flaky-commute, where outages start without warning, the gain is smaller: 21 vs 29 failed requests and half the bytes, but a slower drain. The benefits the benchmark can't measure, such as prefetching, lower media quality and local search, are driven by the same forecast.
 
-Forecast quality is scored separately, from the same runs' samples replayed in time order. On degrading-network, **3 of 3 outages were warned, with a mean lead of 4.3 s**, every warning was right (precision 100%, 13/13) and there were 0 false alarms in 24 quiet predictions. On flaky-commute, 3 of 6 outages had no warning: they started without any warning signs, which no forecast can see. That is the queue's job, and it lost nothing.
+Forecast quality is scored separately, from the same runs' samples replayed in time order. On degrading-network, **3 of 3 degradations were warned, with a mean lead of 4.3 s**, every warning was right (precision 100%, 13/13) and there were 0 false alarms in 24 quiet predictions. On flaky-commute, 3 of 6 outages had no warning: they started without any warning signs, which no forecast can see. That is the queue's job, and it lost nothing.
+
+**Why 4.3 s and 17.4 s, if the forecast looks 15 s ahead?** The 15 s is the forecast's look-ahead window, not a promised lead time: on degrading-network it first warned a mean 4.3 s before the network began to count as degraded (median latency over 800 ms), and that rising forecast had already switched the app to offline-first a mean 17.4 s before the full outage, which comes later.
 
 Recall _per prediction_ is lower (29% on degrading-network, 13 of 45). It counts every forecast made in the 15 s before an outage, including the early ones made before any warning sign existed, so it can't reach 100% even when every outage is caught. For the question "did the app see it coming?", the per-outage figure above is the one that answers it.
 
@@ -320,11 +322,10 @@ Locally, `neon env pull` writes both URLs to `.env.local` (gitignored), and `npm
 - **AI assistance:** Claude Code (Anthropic's Claude), an AI coding assistant, was used throughout development for planning, writing and reviewing code, tests and documentation. Commits it helped write carry a `Co-Authored-By: Claude` trailer. The participant directed the design, reviewed the changes, and understands and can explain all of the code.
 - **Third-party libraries:**
   - Runtime: Zod, Express, helmet, cors, express-rate-limit, node-postgres (pg), PGlite, tsx, React, React Router, zustand, idb, lucide-react (icons), clsx and tailwind-merge (class names), Fontsource (Geist, Geist Mono fonts).
-  - Animation (intro and landing page only): Motion (`motion`), GSAP with ScrollTrigger and SplitText, Lenis (smooth scrolling), anime.js (`animejs`, MIT: draws the pulse trace in the landing page's closing panel; it loads only with the landing page).
-  - Build and offline: TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, Workbox, esbuild, Neon config (`@neon/config`, `@neon/env`).
+  - Animation (intro and landing page only): Motion (`motion`), GSAP with ScrollTrigger and SplitText, Lenis (smooth scrolling). The landing page's code is not precached by the service worker, so installing the app doesn't download these libraries; the pulse trace in its closing panel uses the browser's own Web Animations API.
+  - Build and offline: TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, Workbox (precaching, routing, strategies, expiration), esbuild, Neon config (`@neon/config`, `@neon/env`).
   - Testing and tooling: Vitest, supertest, fake-indexeddb, Playwright, axe-core (via `@axe-core/playwright`), ESLint (+ react-hooks plugin), typescript-eslint, Prettier. The UI was also checked once with the [Impeccable](https://impeccable.style) design detector (`npx impeccable detect`), which is not a project dependency.
   - Charts are hand-written SVG; no charting library is used. Their dark "glow" look was inspired by [Peak Chart](https://21st.dev/@louisstudios/components/peak-chart) by Louis Studios, but none of its code is used: an earlier build included it, and it was removed on 2 Dec 2026 because its licence was unclear.
-- **Third-party UI component (copied in and adapted, not an npm package):** [Container Scroll Animation](https://ui.aceternity.com/components/container-scroll-animation) by Aceternity UI, the tilted-screen hero on the landing page, ported to `motion/react` (`apps/web/src/components/ui/container-scroll-animation.tsx`). Its code remains its author's work under Aceternity's licence; WebPulse's MIT licence covers the rest of the repository.
 - **Third-party UI component (copied in and adapted):** [Animated List](https://magicui.design/docs/components/animated-list) by Magic UI (MIT), the spring-in rows of the event feeds (`apps/web/src/components/ui/animated-list.tsx`). The item animation is Magic UI's; its one-per-second demo reveal was replaced so the list renders live events as they arrive.
 - **Third-party UI component (copied in):** [Image Stream Hero](https://21st.dev/@ruixen.ui/components/image-stream-hero) by [Ruixen UI](https://21st.dev/@ruixen.ui) on 21st.dev (MIT, as listed there), the perspective image corridor on the landing page (`apps/web/src/components/ui/image-stream-hero.tsx`). Only formatting changed and the Next.js `"use client"` directive was removed; its code remains its author's work.
 - **Photos:** the ten images in that corridor are from [Unsplash](https://unsplash.com) (Unsplash License), resized and self-hosted in `apps/web/public/stream/` because the CSP only allows same-origin images.
