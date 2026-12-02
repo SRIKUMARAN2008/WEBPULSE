@@ -12,6 +12,7 @@ import { BookOpen, FlaskRound, Play, Radar, Square, Trophy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react';
 import { Reveal } from '@/components/ui/scroll-reveal';
 import { Card, fmtPct, ModeBadge, PageHeader, ProgressBar } from '../components/ui';
+import { REFERENCE_PREDICTION, REFERENCE_RESULTS, REFERENCE_RUN } from '../lib/reference-benchmark';
 import { getSimInfo } from '../lib/sim';
 import { logEvent } from '../stores/app';
 
@@ -307,6 +308,61 @@ function Results({ r }: { r: BenchmarkResult }) {
   );
 }
 
+/**
+ * What the page shows before anyone has run a comparison in this browser: the committed reference
+ * figures, so the page is never empty and a fresh run has something to be compared with.
+ */
+function ReferenceResults() {
+  return (
+    <Reveal className="mt-4">
+      <Card
+        title={`Reference results · ${REFERENCE_RUN.scenario} · ${REFERENCE_RUN.runs} seeds`}
+        icon={Trophy}
+        aside={<span className="chip">npm run bench</span>}
+      >
+        <p className="max-w-[70ch] text-sm text-muted">
+          Measured by the command-line benchmark on seeds {REFERENCE_RUN.seeds}, pooled. Run one
+          above to reproduce it in this browser; your figures will shift a little from run to run.
+        </p>
+        <div className="scroll-thin mt-4 overflow-x-auto">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Reactive baseline</th>
+                <th>Queue only (no prediction)</th>
+                <th>WebPulse</th>
+              </tr>
+            </thead>
+            <tbody>
+              {REFERENCE_RESULTS.map((r) => (
+                <tr key={r.label}>
+                  <td className="text-muted">{r.label}</td>
+                  <td className="num">{r.baseline}</td>
+                  <td className="num">{r.queue}</td>
+                  <td className="num">{r.webpulse}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-4">
+          {REFERENCE_PREDICTION.map((m) => (
+            <div key={m.label} className="rounded-xl border border-line bg-bg/40 p-3">
+              <div className="text-xs text-muted">{m.label}</div>
+              <div className="num mt-1 text-xl font-light">{m.value}</div>
+              <div className="mt-1 text-[11px] text-faint">{m.from}</div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 text-xs text-faint">
+          Full tables, per-seed figures and method: <code>{REFERENCE_RUN.reportPath}</code>.
+        </p>
+      </Card>
+    </Reveal>
+  );
+}
+
 export default function Benchmark() {
   const [scenario, setScenario] = useState<ScenarioName>('degrading-network');
   const [seed, setSeed] = useState(1);
@@ -484,7 +540,7 @@ export default function Benchmark() {
           </ul>
         </Card>
       </div>
-      {result && <Results r={result} />}
+      {result ? <Results r={result} /> : !progress && <ReferenceResults />}
     </>
   );
 }

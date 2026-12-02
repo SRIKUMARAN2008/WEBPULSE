@@ -25,6 +25,7 @@ import {
   MODE_STYLE,
   ModeBadge,
 } from '@/components/ui';
+import { REFERENCE_RESULTS } from '@/lib/reference-benchmark';
 import { useSmoothScroll } from '@/lib/smooth-scroll';
 import { useApp } from '@/stores/app';
 import { useLandingMotion } from './landing-motion';
@@ -57,18 +58,6 @@ const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
     title: 'Sync',
     body: 'Edits save on the device first, queue through outages, then sync back without loss.',
   },
-];
-
-/**
- * Reference figures from `npm run bench` (degrading-network, 3 seeds, re-run 1 Dec), as in the
- * README. Shown as measured, including the row where WebPulse is slower.
- */
-const RESULTS: { label: string; baseline: string; queue: string; webpulse: string }[] = [
-  { label: 'Writes lost, of 420', baseline: '144', queue: '0', webpulse: '0' },
-  { label: 'Time users waited on the network', baseline: '230.6 s', queue: '0 s', webpulse: '0 s' },
-  { label: 'Failed sync requests', baseline: '144', queue: '18', webpulse: '1' },
-  { label: 'Request body sent', baseline: '21.0 KB', queue: '171.9 KB', webpulse: '67.5 KB' },
-  { label: 'Action to server confirmation', baseline: '0.5 s', queue: '8.5 s', webpulse: '10.2 s' },
 ];
 
 /**
@@ -599,7 +588,7 @@ export default function Landing() {
                     </tr>
                   </thead>
                   <tbody data-stagger>
-                    {RESULTS.map((r) => (
+                    {REFERENCE_RESULTS.map((r) => (
                       <tr key={r.label}>
                         <th scope="row" className="py-3 pr-3 text-left font-normal text-muted">
                           {r.label}

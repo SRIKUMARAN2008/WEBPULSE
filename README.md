@@ -246,7 +246,7 @@ The **Overview** has a five-step demo guide that ticks each step off as the app 
 3. Watch **What WebPulse sees**: latency ramps, forecast risk climbs, and the mode moves to Critical (offline-first) _before_ the outage starts. The event list names each adaptation as it switches on.
 4. During the outage, go back to **Workspace**: add and edit items. They show `pending`; search runs locally.
 5. After recovery, everything returns to `synced`. **Sync Center** shows every op acknowledged. Its "Demo: create a conflict" card shows keep-mine / keep-server / merge.
-6. **Benchmark** runs the baseline vs queue-only vs WebPulse comparison in the browser (about 85 s).
+6. **Benchmark** shows the committed reference figures, and runs the baseline vs queue-only vs WebPulse comparison in your browser (about 85 s).
 7. For a real outage, stop the server (or use DevTools → Network → Offline) and reload: the app still opens with your data.
 
 ## 📁 Project structure
