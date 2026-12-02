@@ -192,9 +192,11 @@ export default function SimLab() {
                 {sessionId ? 'Simulating this tab' : 'Not simulating'}
               </div>
               <div className="text-xs text-muted">
-                {sessionId
-                  ? `preset: ${view?.presetName ?? 'custom'}`
-                  : 'Other tabs and devices are never affected.'}
+                {!sessionId
+                  ? 'Other tabs and devices are never affected.'
+                  : running
+                    ? `scenario: ${running.name} · ${running.phaseName}`
+                    : `preset: ${view?.presetName ?? 'custom'}`}
               </div>
             </div>
           </div>
@@ -356,18 +358,24 @@ export default function SimLab() {
                     <span className="font-medium">{s.name}</span>
                     <button
                       className="btn btn-sm"
-                      disabled={!sessionId}
-                      onClick={() => act(() => runScenario(s.name, seed))}
+                      aria-label={`${isRunning ? 'Restart' : 'Run'} ${s.name}`}
+                      onClick={() =>
+                        act(async () => {
+                          // One click from a cold start: open this tab's session first if needed.
+                          if (!useApp.getState().simSessionId) await startSimSession(seed);
+                          return runScenario(s.name, seed);
+                        })
+                      }
                     >
                       <Play className="h-3 w-3" aria-hidden />
-                      Run
+                      {isRunning ? 'Restart' : 'Run'}
                     </button>
                   </div>
                   <p className="mt-1 text-xs text-muted">{s.description}</p>
                   {SCENARIO_NOTES[s.name] && (
                     <p className="mt-1.5 text-xs text-ink">{SCENARIO_NOTES[s.name]}</p>
                   )}
-                  <div className="mt-3 flex h-1.5 gap-0.5" aria-hidden>
+                  <div className="relative mt-3 flex h-1.5 gap-0.5" aria-hidden>
                     {s.phases.map((p, i) => (
                       <span
                         key={i}
@@ -376,6 +384,14 @@ export default function SimLab() {
                         className={`rounded-full ${phaseTone(p)}`}
                       />
                     ))}
+                    {isRunning && running && (
+                      <span
+                        className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-ink transition-[left] duration-1000 ease-linear"
+                        style={{
+                          left: `${Math.min(100, (running.elapsedMs / running.durationMs) * 100)}%`,
+                        }}
+                      />
+                    )}
                   </div>
                   <p className="mt-2 text-[11px] text-faint">
                     {s.phases.map((p) => `${p.name} ${p.durationMs / 1000}s`).join(' → ')}

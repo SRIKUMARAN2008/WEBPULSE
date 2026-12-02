@@ -242,7 +242,7 @@ E2E tests start their own server on port 8799 (in-memory database, simulation on
 The **Overview** has a five-step demo guide that ticks each step off as the app observes it, and the forecast chart draws the next 15 seconds ahead of "now": the dashed projection and its uncertainty cone, against the degradation threshold. Press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) anywhere for the command menu.
 
 1. Open **Workspace** and add a couple of tasks and a note. They show `synced` within a few seconds.
-2. Open **Simulation Lab**, press **Simulate this tab**, then **Run** `degrading-network` (start with this one: its warning signs build up, so you can watch the forecast act before the outage. `flaky-commute`'s outages come with no warning).
+2. Open **Simulation Lab** and press **Run** next to `degrading-network`; it starts simulating this tab if it isn't already (start with this one: its warning signs build up, so you can watch the forecast act before the outage. `flaky-commute`'s outages come with no warning).
 3. Watch **What WebPulse sees**: latency ramps, forecast risk climbs, and the mode moves to Critical (offline-first) _before_ the outage starts. The event list names each adaptation as it switches on.
 4. During the outage, go back to **Workspace**: add and edit items. They show `pending`; search runs locally.
 5. After recovery, everything returns to `synced`. **Sync Center** shows every op acknowledged. Its "Demo: create a conflict" card shows keep-mine / keep-server / merge.
