@@ -55,6 +55,8 @@
 
 Most web apps only _react_ to the network: when it slows down, the app slows down, and when it drops, unsaved work is lost. WebPulse watches its own requests, forecasts trouble about 15 seconds ahead, and changes how it works before the network fails.
 
+**Who it's for:** people who work on unreliable connections, such as commuters on trains and buses, field staff and students on patchy mobile data or crowded campus Wi-Fi, and anyone in an area with weak coverage. It is also for the teams building web apps for them, as a working reference for predictive, offline-first behaviour.
+
 ## ✨ Features
 
 - **Live network monitoring:** every request feeds latency, jitter, failure and timeout features into a ring buffer.
@@ -103,6 +105,8 @@ Each mode sets behaviour in all seven adaptation areas of the challenge:
 - **WebPulse:** the queue plus monitoring, the 15 s forecast and the adaptive policy.
 
 The baseline against the queue shows what the **queue** buys. The queue against WebPulse shows what the **prediction** buys, and what it costs.
+
+**Sample sizes.** Each scenario ran 3 times (seeds 1, 2 and 3) for each client. A degrading-network run lasts 70 s and makes 140 writes; a flaky-commute run makes 88. That gives **420 and 264 intended writes per client**, and the table sums them over the three runs. Forecast-quality figures are pooled from the same runs: 69 labelled predictions and 3 degradation events on degrading-network, and 43 predictions and 6 events on flaky-commute.
 
 | 3 seeds per scenario (re-run 1 Dec)                 | Reactive baseline | Queue only   | WebPulse                  |
 | --------------------------------------------------- | ----------------- | ------------ | ------------------------- |
@@ -313,7 +317,7 @@ Locally, `neon env pull` writes both URLs to `.env.local` (gitignored), and `npm
 ## 🔍 Disclosure
 
 - **Predictor:** a statistical heuristic (logistic of hand-weighted features). No machine-learning model and no external dataset are used. Weights and thresholds are hand-set, not fitted to the benchmark scenarios.
-- **AI assistance:** an AI coding assistant was used during development. All code is understood and explainable by the participant.
+- **AI assistance:** Claude Code (Anthropic's Claude), an AI coding assistant, was used throughout development for planning, writing and reviewing code, tests and documentation. Commits it helped write carry a `Co-Authored-By: Claude` trailer. The participant directed the design, reviewed the changes, and understands and can explain all of the code.
 - **Third-party libraries:**
   - Runtime: Zod, Express, helmet, cors, express-rate-limit, node-postgres (pg), PGlite, tsx, React, React Router, zustand, idb, lucide-react (icons), clsx and tailwind-merge (class names), Fontsource (Geist, Geist Mono fonts).
   - Animation (intro and landing page only): Motion (`motion`), GSAP with ScrollTrigger and SplitText, Lenis (smooth scrolling), anime.js (`animejs`, MIT: draws the pulse trace in the landing page's closing panel; it loads only with the landing page).
@@ -326,7 +330,7 @@ Locally, `neon env pull` writes both URLs to `.env.local` (gitignored), and `npm
 - **Photos:** the ten images in that corridor are from [Unsplash](https://unsplash.com) (Unsplash License), resized and self-hosted in `apps/web/public/stream/` because the CSP only allows same-origin images.
 - **Display font:** [Satoshi](https://www.fontshare.com/fonts/satoshi) by Indian Type Foundry, under the ITF Free Font License, loaded from Fontshare's CDN. The licence doesn't allow the font file in a public repository, so it is not committed.
 - **Colour palette:** the neutral and network-mode colours are values from [Radix Colors](https://www.radix-ui.com/colors) (MIT, WorkOS) dark scales, copied into the CSS tokens rather than installed as a package.
-- **Services:** Vercel (hosting) and Neon (Postgres).
+- **Services:** Vercel (hosting), Neon (Postgres), GitHub Actions (CI and the keep-warm ping) and Fontshare's CDN (the Satoshi font).
 
 ## 📄 License
 
