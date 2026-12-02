@@ -240,20 +240,24 @@ function Results({ r }: { r: BenchmarkResult }) {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             [
+              'Outages warned',
+              p.events === 0 ? 'N/A' : `${p.events - p.missedEvents} / ${p.events}`,
+              `mean lead ${na(p.meanLeadTimeS, (x) => `${x.toFixed(1)} s`)}`,
+            ],
+            [
               'Precision',
               na(p.precision, fmtPct),
               `${p.truePositives} TP / ${p.truePositives + p.falsePositives} warnings`,
             ],
             [
-              'Recall',
-              na(p.recall, fmtPct),
-              `${p.truePositives} / ${p.truePositives + p.falseNegatives} before an event`,
-            ],
-            ['F1', na(p.f1, (x) => x.toFixed(2)), `${p.labelled} labelled predictions`],
-            [
               'False-alarm rate',
               na(p.falseAlarmRate, fmtPct),
               `${p.falsePositives} / ${p.falsePositives + p.trueNegatives} quiet periods`,
+            ],
+            [
+              'Recall, per prediction',
+              na(p.recall, fmtPct),
+              `${p.truePositives} / ${p.truePositives + p.falseNegatives} forecasts in the horizon before an outage`,
             ],
           ].map(([k, v, hint]) => (
             <div key={k} className="rounded-xl border border-line bg-bg/40 p-3">
@@ -265,12 +269,10 @@ function Results({ r }: { r: BenchmarkResult }) {
         </div>
         <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
           <div className="flex justify-between gap-3 border-b border-line/60 py-1.5">
-            <dt className="text-muted">Events warned</dt>
+            <dt className="text-muted">F1 (per prediction)</dt>
             <dd className="num">
-              {p.events - p.missedEvents} / {p.events}
-              <span className="ml-1.5 text-xs text-faint">
-                lead {na(p.meanLeadTimeS, (x) => `${x.toFixed(1)} s`)}
-              </span>
+              {na(p.f1, (x) => x.toFixed(2))}
+              <span className="ml-1.5 text-xs text-faint">{p.labelled} labelled</span>
             </dd>
           </div>
           <div className="flex justify-between gap-3 border-b border-line/60 py-1.5">

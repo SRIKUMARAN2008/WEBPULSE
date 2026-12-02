@@ -1,4 +1,6 @@
 // Peak Chart by Louis Studios.
+// Third-party component, credited in the README: https://21st.dev/@louisstudios/components/peak-chart
+// The design and code are the author's; WebPulse only passes it live latency data.
 // 200 more hand-made React components at https://studios.lou15.com/?ref=21st-code
 
 import * as React from 'react';

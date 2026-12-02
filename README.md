@@ -64,7 +64,7 @@ Most web apps only _react_ to the network: when it slows down, the app slows dow
 - **Lossless sync:** a persistent op queue with idempotency keys and exponential backoff, so nothing is lost or duplicated. Conflicts resolve as keep-mine, keep-server or merge.
 - **Real fault injection:** the Simulation Lab makes the _server_ inject latency, 503s, hangs and dropped connections into one tab's requests.
 - **Built-in benchmark:** a conventional reactive client and WebPulse run side by side on the same seeded scenario.
-- **Polished UI:** command menu (<kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>⌘</kbd> <kbd>K</kbd>), a self-ticking demo guide, hand-written SVG charts, WCAG AA contrast (axe-tested) and a mobile layout.
+- **Polished UI:** command menu (<kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>⌘</kbd> <kbd>K</kbd>), a self-ticking demo guide, hand-written SVG charts (one credited third-party card), WCAG AA contrast (axe-tested) and a mobile layout.
 
 ### How it adapts
 
@@ -120,7 +120,39 @@ The baseline against the queue shows what the **queue** buys. The queue against 
 
 **What the prediction adds over a plain queue.** On the degrading network, WebPulse sees trouble coming and backs off before the outage. It sent 1 failing sync request instead of 18, 61% fewer bytes, and drained the backlog sooner. **What it costs:** it syncs less often while the network is degrading, so on average a write waited 1.7 s longer before the server confirmed it (it was safe in the local queue all along). On flaky-commute, where outages start without warning, the gain is smaller: 21 vs 29 failed requests and half the bytes, but a slower drain. The benefits the benchmark can't measure, such as prefetching, lower media quality and local search, are driven by the same forecast.
 
-Forecast quality is scored separately, from the same runs' samples replayed in time order. On degrading-network: precision 100% (13/13 warnings), recall 29% per prediction (13/45), 0 false alarms in 24 quiet predictions, 3 of 3 events warned with a mean lead of 4.3 s. On flaky-commute, 3 of 6 events had no warning: those outages started without any warning signs, which no forecast can see. That is the queue's job, and it lost nothing.
+Forecast quality is scored separately, from the same runs' samples replayed in time order. On degrading-network, **3 of 3 outages were warned, with a mean lead of 4.3 s**, every warning was right (precision 100%, 13/13) and there were 0 false alarms in 24 quiet predictions. On flaky-commute, 3 of 6 outages had no warning: they started without any warning signs, which no forecast can see. That is the queue's job, and it lost nothing.
+
+Recall _per prediction_ is lower (29% on degrading-network, 13 of 45). It counts every forecast made in the 15 s before an outage, including the early ones made before any warning sign existed, so it can't reach 100% even when every outage is caught. For the question "did the app see it coming?", the per-outage figure above is the one that answers it.
+
+### Questions a reviewer might ask
+
+<details>
+<summary><b>A plain offline queue already loses nothing. What does the prediction add?</b></summary>
+
+The queue makes the app _safe_; the forecast makes it _efficient_ and lets it act early. With the same queue, WebPulse on degrading-network sent 1 failing sync request instead of 18, sent 61% fewer bytes and drained the backlog sooner, because it switched to offline-first about 17 s before the outage instead of finding out by failing. The same forecast also drives what the benchmark can't count: prefetching before the drop, lower media quality, compressed bodies and search moving to the device.
+
+</details>
+
+<details>
+<summary><b>Why is the gain small on flaky-commute?</b></summary>
+
+Its outages start with no warning signs, so there is nothing to predict, and WebPulse behaves almost like the queue (21 vs 29 failed requests, half the bytes, a slower drain). This is shown rather than hidden: a forecaster that claimed to see those outages coming would be overfitted. The thresholds were hand-set and never tuned to either scenario.
+
+</details>
+
+<details>
+<summary><b>What does it cost?</b></summary>
+
+While the network is degrading, WebPulse syncs less often, so a write waits about 1.7 s longer on average for server confirmation (8.5 s vs 10.2 s). The write is saved in the local queue the whole time, and the UI shows it as `pending`.
+
+</details>
+
+<details>
+<summary><b>Is the predictor machine learning?</b></summary>
+
+No. It is a logistic score over eight hand-weighted network features (latency level, trend and projection, jitter, failure and timeout rates, consecutive failures). Every forecast lists each feature's contribution, so the app can always show why the risk is what it is.
+
+</details>
 
 These are simulated scenarios; the numbers show the mechanism works, not real-world accuracy. Runs are timed in real wall-clock time, so exact counts shift between re-runs (e.g. 143 vs 144 lost, and the forecast's lead time and recall vary by a few seconds and points). Full tables: [degrading-network](docs/benchmark/results-degrading-network.md) · [flaky-commute](docs/benchmark/results-flaky-commute.md) · [methodology](docs/benchmark/methodology.md).
 
@@ -239,7 +271,7 @@ WEBPULSE/
 
 Project settings: install `npm ci --include=dev`, build `node scripts/build-vercel.mjs`, default function region `sin1`, plus `SIMULATION_ENABLED=true`, `SIM_HANG_MS=15000`, `TRUST_PROXY=1`, `LOG_REQUESTS=false` and the two database URLs.
 
-Vercel runs several function instances side by side and sends each request to any of them, so Sim Lab sessions are stored in Postgres (`sim_sessions`) and cached per instance for at most a second: every instance applies the same faults and reports the same session. A destroyed socket would reach the browser as Vercel's own HTTP 500, so on Vercel (`SIM_DROP_MODE=signal`, the default in the Vercel entry) a simulated dropped connection answers `502` with `X-WebPulse-Simulated-Fault: disconnect`. Both the web app and the benchmark turn that into a network error, exactly like a real drop on a long-running server. The first request after a quiet period pays a cold start of a few seconds.
+Vercel runs several function instances side by side and sends each request to any of them, so Sim Lab sessions are stored in Postgres (`sim_sessions`) and cached per instance for at most a second: every instance applies the same faults and reports the same session. A destroyed socket would reach the browser as Vercel's own HTTP 500, so on Vercel (`SIM_DROP_MODE=signal`, the default in the Vercel entry) a simulated dropped connection answers `502` with `X-WebPulse-Simulated-Fault: disconnect`. Both the web app and the benchmark turn that into a network error, exactly like a real drop on a long-running server. The first request after a quiet period pays a cold start of a few seconds; during the evaluation window (4–14 Dec) [`keep-warm.yml`](.github/workflows/keep-warm.yml) pings `/api/health` every 5 minutes to avoid it.
 
 </details>
 
@@ -279,7 +311,11 @@ Locally, `neon env pull` writes both URLs to `.env.local` (gitignored), and `npm
   - Animation (intro and landing page only): Motion (`motion`), GSAP with ScrollTrigger and SplitText, Lenis (smooth scrolling).
   - Build and offline: TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, Workbox, esbuild, Neon config (`@neon/config`, `@neon/env`).
   - Testing and tooling: Vitest, supertest, fake-indexeddb, Playwright, axe-core (via `@axe-core/playwright`), ESLint (+ react-hooks plugin), typescript-eslint, Prettier.
-  - Charts are hand-written SVG; no charting library is used.
+  - Charts are hand-written SVG and no charting library is used, with one exception: the "Peak latency" card on the Analytics page is [Peak Chart](https://21st.dev/@louisstudios/components/peak-chart) by Louis Studios, from 21st.dev, fed with WebPulse's live latency data (`apps/web/src/components/ui/peak-chart.tsx`).
+- **Third-party UI components (copied in and adapted, not npm packages):**
+  - [Peak Chart](https://21st.dev/@louisstudios/components/peak-chart) by Louis Studios (21st.dev): the Analytics "Peak latency" card.
+  - [Container Scroll Animation](https://ui.aceternity.com/components/container-scroll-animation) by Aceternity UI: the tilted-screen hero on the landing page, ported to `motion/react` (`apps/web/src/components/ui/container-scroll-animation.tsx`).
+  - Their code remains their authors' work under their own licences; WebPulse's MIT licence covers only the rest of the repository.
 - **Services:** Vercel (hosting) and Neon (Postgres).
 
 ## 📄 License

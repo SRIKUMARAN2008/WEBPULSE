@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /*
- * Aceternity's "container scroll" hero: a tilted screen that straightens and settles as the page
+ * Third-party component, credited in the README: Aceternity UI's "Container Scroll Animation"
+ * (https://ui.aceternity.com/components/container-scroll-animation). A tilted screen that straightens and settles as the page
  * scrolls past it. Ported to `motion/react` (framer-motion's current package name, already a
  * dependency) and WebPulse's dark palette. With reduced motion the card renders flat and still.
  */

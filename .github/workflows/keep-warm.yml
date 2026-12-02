@@ -1,0 +1,26 @@
+name: Keep live demo warm
+
+# During the SNH'26 evaluation window, ping the live demo every few minutes so judges don't hit a
+# cold start. /api/health runs `SELECT 1`, so it wakes both the Vercel function and the Neon
+# compute. A failing run (the site is down) also sends the repo owner GitHub's failure email.
+# GitHub may delay or skip scheduled runs under load, so this narrows cold starts; it can't rule
+# them out. Remove this file after results (14 Dec).
+
+on:
+  schedule:
+    - cron: '*/5 * 4-14 12 *' # every 5 minutes, 4–14 December (UTC)
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /api/health
+        run: |
+          curl --fail --silent --show-error --max-time 30 \
+            --retry 3 --retry-delay 5 --retry-all-errors \
+            -w '\nHTTP %{http_code} in %{time_total}s\n' \
+            https://webpulse-eight.vercel.app/api/health
