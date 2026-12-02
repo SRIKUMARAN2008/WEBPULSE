@@ -22,6 +22,10 @@ export default defineConfig({
       injectRegister: false,
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        // The landing page's animation code (GSAP, Lenis, Motion: ~80 KB gzipped) is for a page
+        // most app users never open. Precaching it would make every install download it, so the
+        // service worker caches it only when /welcome is visited (see sw.ts).
+        globIgnores: ['**/Landing-*.js'],
       },
       manifest: {
         name: 'WebPulse',

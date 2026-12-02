@@ -5,6 +5,7 @@ import {
   precacheAndRoute,
 } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { ExpirationPlugin } from 'workbox-expiration';
 import { CacheFirst, StaleWhileRevalidate } from 'workbox-strategies';
 
 declare const self: ServiceWorkerGlobalScope & {
@@ -59,6 +60,21 @@ registerRoute(
     url.origin === self.location.origin &&
     url.pathname.startsWith('/stream/'),
   new CacheFirst({ cacheName: 'webpulse-stream-v1' }),
+);
+
+// Landing-page code: left out of the precache (see vite.config.ts) so installing the app doesn't
+// download the landing page's animation libraries. Kept once fetched, so /welcome reopens offline
+// after one online visit. File names carry a content hash, so a cached copy is never stale; the
+// expiration keeps only the newest few versions.
+registerRoute(
+  ({ url, request }) =>
+    request.method === 'GET' &&
+    url.origin === self.location.origin &&
+    /^\/assets\/Landing-[\w-]+\.js$/.test(url.pathname),
+  new CacheFirst({
+    cacheName: 'webpulse-landing-v1',
+    plugins: [new ExpirationPlugin({ maxEntries: 3 })],
+  }),
 );
 
 self.addEventListener('message', (event: ExtendableMessageEvent) => {

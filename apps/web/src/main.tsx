@@ -107,9 +107,11 @@ createRoot(document.getElementById('root')!).render(
         <Route
           path="/welcome"
           element={
-            <Suspense fallback={null}>
-              <Landing />
-            </Suspense>
+            <PageErrorBoundary>
+              <Suspense fallback={null}>
+                <Landing />
+              </Suspense>
+            </PageErrorBoundary>
           }
         />
         <Route
