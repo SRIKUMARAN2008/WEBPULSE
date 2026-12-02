@@ -214,23 +214,9 @@ export function Intro() {
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.3 }}
                 >
-                  {/* Bloom on the hit. */}
-                  <motion.div
-                    aria-hidden
-                    className="pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-                    style={{
-                      background:
-                        'radial-gradient(circle, color-mix(in oklab, var(--color-accent) 40%, transparent), transparent 65%)',
-                    }}
-                    initial={{ opacity: 0, scale: 0.4 }}
-                    animate={stage >= 1 ? { opacity: [0, 0.9, 0.35], scale: [0.4, 1.2, 1] } : {}}
-                    transition={{ duration: 1.2, ease: 'easeOut' }}
-                  />
-
                   <motion.svg
                     viewBox={`0 0 ${W} 110`}
                     className="relative w-full max-w-2xl"
-                    style={{ filter: 'drop-shadow(0 0 6px var(--color-accent))' }}
                     animate={stage >= 1 ? { opacity: 0.3, y: -24, scale: 0.9 } : { opacity: 1 }}
                     transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                     aria-hidden
