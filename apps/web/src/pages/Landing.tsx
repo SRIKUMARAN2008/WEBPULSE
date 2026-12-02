@@ -15,6 +15,7 @@ import { ForecastHorizon } from '@/components/ForecastHorizon';
 import { NetworkTimeline } from '@/components/charts';
 import { Brand } from '@/components/Shell';
 import { ContainerScroll } from '@/components/ui/container-scroll-animation';
+import { ImageStreamHero, type StreamImage } from '@/components/ui/image-stream-hero';
 import {
   ALERT_MODES,
   AnimatedNumber,
@@ -68,6 +69,24 @@ const RESULTS: { label: string; baseline: string; queue: string; webpulse: strin
   { label: 'Failed sync requests', baseline: '144', queue: '18', webpulse: '1' },
   { label: 'Request body sent', baseline: '21.0 KB', queue: '171.9 KB', webpulse: '67.5 KB' },
   { label: 'Action to server confirmation', baseline: '0.5 s', queue: '8.5 s', webpulse: '10.2 s' },
+];
+
+/**
+ * Photos for the image corridor, from the data centre out to where the signal drops. Unsplash
+ * photos, resized and self-hosted in `public/stream/` because the CSP only allows same-origin
+ * images (and so they still load offline once cached).
+ */
+const STREAM_IMAGES: StreamImage[] = [
+  { src: '/stream/server-racks.jpg', alt: 'Server racks with lit ports and fibre cables' },
+  { src: '/stream/freight-train.jpg', alt: 'Freight train on the tracks under a grey sky' },
+  { src: '/stream/patch-panel.jpg', alt: 'Network cables plugged into a numbered patch panel' },
+  { src: '/stream/mountain-road.jpg', alt: 'Truck on a road through a mountain valley' },
+  { src: '/stream/earth-at-night.jpg', alt: 'City lights across the Earth at night, from orbit' },
+  { src: '/stream/night-bus.jpg', alt: 'Coach parked at dusk below snowy mountains' },
+  { src: '/stream/city-aerial.jpg', alt: 'Aerial view of a dense city skyline at sunset' },
+  { src: '/stream/plane-wing.jpg', alt: 'Aircraft wing above the clouds' },
+  { src: '/stream/train-station.jpg', alt: 'Trains waiting under a station roof' },
+  { src: '/stream/desert-road.jpg', alt: 'Empty road through red desert rock' },
 ];
 
 const REPO = 'https://github.com/SRIKUMARAN2008/WEBPULSE';
@@ -515,6 +534,43 @@ export default function Landing() {
                 </li>
               ))}
             </ol>
+          </div>
+        </section>
+
+        <section aria-labelledby="where" className="mx-auto max-w-6xl px-4 pb-28 sm:px-6">
+          <div data-rise>
+            <ImageStreamHero
+              images={STREAM_IMAGES}
+              axis={56}
+              className="h-[400px] rounded-[28px] sm:h-[480px] border border-line bg-bg md:h-[600px]"
+            >
+              {/* Fades the corridor into the panel at the top and bottom so the copy stays legible. */}
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(180deg, var(--color-bg) 6%, color-mix(in oklab, var(--color-bg) 55%, transparent) 30%, transparent 48%, transparent 72%, color-mix(in oklab, var(--color-bg) 80%, transparent) 90%, var(--color-bg))',
+                }}
+                aria-hidden
+              />
+              <div className="relative z-10 flex h-full flex-col items-center justify-between px-6 py-10 text-center md:py-14">
+                <div>
+                  <p className="eyebrow">Where it earns its keep</p>
+                  <h2
+                    id="where"
+                    className="display mx-auto mt-3 max-w-2xl text-3xl font-medium leading-[1.05] md:text-5xl"
+                  >
+                    Built for the places
+                    <span className="block text-muted">the signal drops.</span>
+                  </h2>
+                </div>
+                <p className="mx-auto max-w-[48ch] text-sm leading-relaxed text-muted md:text-base">
+                  Trains between stations, mountain roads, the last minutes of in-flight Wi-Fi.
+                  WebPulse sees the slowdown coming and keeps your edits on the device until the
+                  line comes back.
+                </p>
+              </div>
+            </ImageStreamHero>
           </div>
         </section>
 
