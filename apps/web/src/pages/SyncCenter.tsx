@@ -442,6 +442,14 @@ const STATUS_CHIP: Record<string, string> = {
 };
 
 function OpTable({ ops, empty }: { ops: QueuedOp[]; empty: string }) {
+  const tasks = useApp((s) => s.tasks);
+  const notes = useApp((s) => s.notes);
+  /** The item's current title on this device; deleted items fall back to their id. */
+  const titleOf = (op: QueuedOp) => {
+    const list: { id: string; title?: unknown }[] = op.entityType === 'task' ? tasks : notes;
+    const title = list.find((e) => e.id === op.entityId)?.title;
+    return typeof title === 'string' && title.trim() ? title : null;
+  };
   if (ops.length === 0)
     return (
       <GhostRows icon={CircleCheck} title={empty}>
@@ -466,8 +474,11 @@ function OpTable({ ops, empty }: { ops: QueuedOp[]; empty: string }) {
           {ops.map((op) => (
             <tr key={op.opId}>
               <td className="font-medium">{op.type}</td>
-              <td className="num text-xs text-muted" title={op.entityId}>
-                {op.entityType} {op.entityId.slice(0, 8)}
+              <td className="max-w-[16rem]" title={`${op.entityType} ${op.entityId}`}>
+                <span className="block truncate">{titleOf(op) ?? 'deleted item'}</span>
+                <span className="num block text-[11px] text-faint">
+                  {op.entityType} {op.entityId.slice(0, 8)}
+                </span>
               </td>
               <td className="num">v{op.baseVersion}</td>
               <td>
