@@ -14,7 +14,7 @@ import { Link } from 'react-router';
 import { ForecastHorizon } from '@/components/ForecastHorizon';
 import { NetworkTimeline } from '@/components/charts';
 import { Brand, UpdateNotice } from '@/components/Shell';
-import { ContainerScroll } from '@/components/ui/container-scroll-animation';
+import { TiltScreen } from '@/components/ui/tilt-screen';
 import { ImageStreamHero, type StreamImage } from '@/components/ui/image-stream-hero';
 import {
   ALERT_MODES,
@@ -467,9 +467,9 @@ export default function Landing() {
             aria-hidden
           />
         </ImageStreamHero>
-        <ContainerScroll
+        <TiltScreen
           offset={['start start', 'end end']}
-          titleComponent={
+          title={
             <div className="mb-16 px-2 md:mb-24">
               <h1
                 data-split
@@ -504,7 +504,7 @@ export default function Landing() {
           }
         >
           <LivePreview />
-        </ContainerScroll>
+        </TiltScreen>
 
         <section
           aria-labelledby="how"
