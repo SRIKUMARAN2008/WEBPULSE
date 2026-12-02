@@ -12,7 +12,12 @@ import { BookOpen, FlaskRound, Play, Radar, Square, Trophy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react';
 import { Reveal } from '@/components/ui/scroll-reveal';
 import { Card, fmtPct, ModeBadge, PageHeader, ProgressBar } from '../components/ui';
-import { REFERENCE_PREDICTION, REFERENCE_RESULTS, REFERENCE_RUN } from '../lib/reference-benchmark';
+import {
+  LEAD_TIME_NOTE,
+  REFERENCE_PREDICTION,
+  REFERENCE_RESULTS,
+  REFERENCE_RUN,
+} from '../lib/reference-benchmark';
 import { getSimInfo } from '../lib/sim';
 import { logEvent } from '../stores/app';
 
@@ -346,7 +351,7 @@ function ReferenceResults() {
             </tbody>
           </table>
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-3 lg:grid-cols-5">
           {REFERENCE_PREDICTION.map((m) => (
             <div key={m.label} className="rounded-xl border border-line bg-bg/40 p-3">
               <div className="text-xs text-muted">{m.label}</div>
@@ -355,7 +360,8 @@ function ReferenceResults() {
             </div>
           ))}
         </div>
-        <p className="mt-4 text-xs text-faint">
+        <p className="mt-4 max-w-[80ch] text-xs text-muted">{LEAD_TIME_NOTE}</p>
+        <p className="mt-2 text-xs text-faint">
           Full tables, per-seed figures and method: <code>{REFERENCE_RUN.reportPath}</code>.
         </p>
       </Card>
