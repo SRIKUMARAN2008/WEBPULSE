@@ -9,6 +9,7 @@ import type {
 } from '@webpulse/core';
 import { create } from 'zustand';
 import type { LocalNote, LocalTask } from '../lib/db';
+import type { QueuedRequestInfo } from '../lib/transport';
 
 export interface HistoryPoint {
   t: number;
@@ -58,6 +59,8 @@ interface AppState {
   updateAvailable: boolean;
   /** The service worker has the app shell cached, so a reload works with no network. */
   offlineReady: boolean;
+  /** Non-critical requests the transport is holding until the policy allows them. */
+  queuedRequests: QueuedRequestInfo[];
 }
 
 const HISTORY_LIMIT = 300;
@@ -95,6 +98,7 @@ export const useApp = create<AppState>(() => ({
   },
   updateAvailable: false,
   offlineReady: false,
+  queuedRequests: [],
 }));
 
 export function logEvent(kind: EventKind, message: string, t = Date.now()): void {

@@ -7,7 +7,7 @@ Browser (apps/web)                                   Server (apps/server)
 │      │                                     │  HTTP  │  simulation middleware (per     │
 │ Engine loop ── NetworkEngine (core)        │◀──────▶│    X-WebPulse-Sim session)       │
 │      │  measure → predict → adapt          │        │  auth (bearer → workspace)       │
-│ Transport (priority, timeout, dedupe)      │        │  /probe /tasks /notes /sync      │
+│ Transport (priority, queue, dedupe)        │        │  /probe /tasks /notes /sync      │
 │ Sync engine ◀─ op queue (IndexedDB)        │        │  /search /media /sim /health     │
 │ Service worker: precache + runtime cache   │        │  Postgres (pg │ PGlite)           │
 └───────────────────────────────────────────┘        └─────────────────────────────────┘
@@ -72,16 +72,16 @@ Weights and thresholds are hand-set from first principles (see `DEFAULT_HEURISTI
 
 ## Web app (`apps/web/src`)
 
-| Module                            | Responsibility                                                                                                 |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `lib/transport.ts`                | Every API call: timing and outcome → monitor samples, priority gating from the policy, GET dedupe, gzip bodies |
-| `lib/runtime.ts`                  | Evaluates the engine every second, probes when idle (interval from the policy), applies policy side effects    |
-| `lib/db.ts`                       | IndexedDB: tasks, notes, op queue, meta (token, pull cursor, media index)                                      |
-| `lib/workspace.ts`                | Local-first writes: entity + op in one IndexedDB transaction                                                   |
-| `lib/sync.ts`                     | Sync rounds on the policy's interval/batch/compression, Web Locks single writer, pull by cursor                |
-| `lib/search.ts`                   | Search and stats on the server or locally, per the policy's computation location                               |
-| `lib/media.ts`, `lib/prefetch.ts` | Media variants by quality; cache warm-up when the forecast rises                                               |
-| `sw.ts`                           | Precached shell; media cached stale-while-revalidate or cache-first, as the page instructs                     |
+| Module                            | Responsibility                                                                                                                                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/transport.ts`                | Every API call: timing and outcome → monitor samples, priority gating from the policy, a deferred-request queue (non-critical reads held until the policy allows them, released each evaluation), GET dedupe, gzip bodies |
+| `lib/runtime.ts`                  | Evaluates the engine every second, probes when idle (interval from the policy), applies policy side effects                                                                                                               |
+| `lib/db.ts`                       | IndexedDB: tasks, notes, op queue, meta (token, pull cursor, media index)                                                                                                                                                 |
+| `lib/workspace.ts`                | Local-first writes: entity + op in one IndexedDB transaction                                                                                                                                                              |
+| `lib/sync.ts`                     | Sync rounds on the policy's interval/batch/compression, Web Locks single writer, pull by cursor                                                                                                                           |
+| `lib/search.ts`                   | Search and stats on the server or locally, per the policy's computation location                                                                                                                                          |
+| `lib/media.ts`, `lib/prefetch.ts` | Media variants by quality; cache warm-up when the forecast rises                                                                                                                                                          |
+| `sw.ts`                           | Precached shell; media cached stale-while-revalidate or cache-first, as the page instructs                                                                                                                                |
 
 Measurement rules learned while testing:
 

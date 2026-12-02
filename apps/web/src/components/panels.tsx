@@ -21,7 +21,8 @@ const HEALTHY = policyFor('HEALTHY', null);
 interface Area {
   name: string;
   icon: LucideIcon;
-  value: (p: AdaptationPolicy) => string;
+  /** `queued`: non-critical requests the transport is holding for a better policy. */
+  value: (p: AdaptationPolicy, queued: number) => string;
   adapted: (p: AdaptationPolicy) => boolean;
 }
 
@@ -42,12 +43,17 @@ const AREAS: Area[] = [
   {
     name: 'API calls',
     icon: Server,
-    value: (p) =>
-      p.essentialRequestsOnly
-        ? 'essential only'
-        : p.allowBackgroundRequests
-          ? 'all priorities'
-          : 'background deferred',
+    value: (p, queued) =>
+      [
+        p.essentialRequestsOnly
+          ? 'essential only'
+          : p.allowBackgroundRequests
+            ? 'all priorities'
+            : 'background deferred',
+        queued > 0 ? `${queued} queued` : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
     adapted: (p) => p.essentialRequestsOnly || !p.allowBackgroundRequests,
   },
   {
@@ -90,6 +96,7 @@ const AREAS: Area[] = [
 
 export function AdaptationPanel({ policy }: { policy: AdaptationPolicy }) {
   const count = AREAS.filter((a) => a.adapted(policy)).length;
+  const queued = useApp((s) => s.queuedRequests.length);
   return (
     <div>
       <p className="mb-3 text-xs text-muted">
@@ -115,7 +122,7 @@ export function AdaptationPanel({ policy }: { policy: AdaptationPolicy }) {
                 className={`min-w-0 text-right text-xs ${adapted ? 'font-medium text-mode-degraded' : 'text-ink'}`}
               >
                 {adapted && <span className="sr-only">Adapted: </span>}
-                {a.value(policy)}
+                {a.value(policy, queued)}
               </span>
             </li>
           );

@@ -29,7 +29,11 @@ export function getToken(): string | null {
   return token;
 }
 
+/** Deferral messages already logged in the current mode (see onDeferred below). */
+const loggedDeferrals = new Set<string>();
+
 export function setPolicy(value: AdaptationPolicy): void {
+  if (policy?.mode !== value.mode) loggedDeferrals.clear();
   policy = value;
 }
 
@@ -73,8 +77,25 @@ export const transport = new Transport({
       `Compressed sync payload ${formatBytes(record.rawBytes)} → ${formatBytes(record.sentBytes)}`,
     );
   },
-  onDeferred(path, priority) {
-    logEvent('adaptation', `Deferred ${priority} request ${path.split('?')[0]}`);
+  onDeferred(path, priority, queued) {
+    // Periodic callers (the sync pull) are held back every round: log each path once per mode.
+    const key = `${policy?.mode ?? ''}|${priority}|${queued}|${path.split('?')[0]}`;
+    if (loggedDeferrals.has(key)) return;
+    loggedDeferrals.add(key);
+    logEvent(
+      'adaptation',
+      `${queued ? 'Queued' : 'Deferred'} ${priority} request ${path.split('?')[0]} in ${policy?.mode ?? 'this mode'}`,
+    );
+  },
+  onQueueChange(queue) {
+    useApp.setState({ queuedRequests: queue });
+  },
+  onReleased(released) {
+    const paths = [...new Set(released.map((r) => r.path.split('?')[0]))].join(', ');
+    logEvent(
+      'adaptation',
+      `Sent ${released.length} queued request${released.length === 1 ? '' : 's'} now that ${policy?.mode ?? 'the policy'} allows them: ${paths}`,
+    );
   },
 });
 

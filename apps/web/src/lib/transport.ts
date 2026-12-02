@@ -42,6 +42,23 @@ export interface RequestOptions {
   /** Record a monitoring sample for this request (default true). */
   record?: boolean;
   kind?: Sample['kind'];
+  /**
+   * What to do when the policy holds this request back: 'reject' throws DeferredError at once
+   * (for callers with their own fallback or retry loop); 'queue' parks it in the transport's
+   * deferred queue and sends it as soon as the policy allows, resolving the returned promise then.
+   */
+  whenDeferred?: 'reject' | 'queue';
+  /** Cancels a queued request before it is sent (it then rejects with DeferredError). */
+  signal?: AbortSignal;
+}
+
+/** A request held in the deferred queue, as shown in the UI. */
+export interface QueuedRequestInfo {
+  path: string;
+  method: string;
+  priority: Priority;
+  queuedAt: number;
+  reason: string;
 }
 
 export interface CompressionRecord {
@@ -57,10 +74,27 @@ export interface TransportDeps {
   getPolicy(): AdaptationPolicy | null;
   onSample(sample: Sample): void;
   onCompression?(record: CompressionRecord): void;
-  onDeferred?(path: string, priority: Priority): void;
+  onDeferred?(path: string, priority: Priority, queued: boolean): void;
+  /** The deferred queue changed (a request was added, released or cancelled). */
+  onQueueChange?(queue: QueuedRequestInfo[]): void;
+  /** Queued requests were sent because the policy now allows them. */
+  onReleased?(released: QueuedRequestInfo[]): void;
 }
 
 const DEFAULT_TIMEOUT_MS = 8000;
+/** Queued requests are reads that can wait; past this many, new ones are refused instead. */
+export const MAX_QUEUED_REQUESTS = 50;
+
+interface Waiter {
+  resolve(res: Response): void;
+  reject(err: unknown): void;
+}
+
+interface QueuedRequest {
+  info: QueuedRequestInfo;
+  options: RequestOptions;
+  waiters: Waiter[];
+}
 
 async function gzip(text: string): Promise<Uint8Array> {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
@@ -71,35 +105,133 @@ export const compressionSupported = (): boolean => typeof CompressionStream !== 
 
 /**
  * The single path for every API call. It measures each request (latency, outcome, timeout) for
- * the monitor, applies request priorities from the adaptation policy, deduplicates identical
- * in-flight GETs, and optionally gzips bodies.
+ * the monitor, applies request priorities from the adaptation policy, queues the non-critical
+ * requests the policy holds back, deduplicates identical in-flight GETs, and optionally gzips
+ * bodies.
  */
 export class Transport {
   private readonly inflight = new Map<string, Promise<Response>>();
+  private readonly queue: QueuedRequest[] = [];
 
   constructor(private readonly deps: TransportDeps) {}
 
-  /** Throws DeferredError when the policy says this priority must wait. */
-  private gate(path: string, priority: Priority, essential: boolean): void {
+  /** Why the current policy holds this request back, or null when it may go out now. */
+  private deferReason(priority: Priority, essential: boolean): string | null {
     const policy = this.deps.getPolicy();
-    if (!policy) return;
-    let reason: string | null = null;
+    if (!policy) return null;
     if (priority === 'background' && !policy.allowBackgroundRequests) {
-      reason = `background request deferred in ${policy.mode}`;
-    } else if (policy.essentialRequestsOnly && priority !== 'critical' && !essential) {
-      reason = `only essential requests are sent in ${policy.mode}`;
+      return `background request deferred in ${policy.mode}`;
     }
-    if (reason) {
-      this.deps.onDeferred?.(path, priority);
-      throw new DeferredError(priority, reason);
+    if (policy.essentialRequestsOnly && priority !== 'critical' && !essential) {
+      return `only essential requests are sent in ${policy.mode}`;
     }
+    return null;
   }
 
-  /** Low-level: returns the Response (any status). Throws RequestError on network/timeout. */
-  async fetch(path: string, options: RequestOptions = {}): Promise<Response> {
-    const method = options.method ?? 'GET';
-    this.gate(path, options.priority ?? 'normal', options.essential ?? false);
+  /** Requests waiting in the deferred queue, oldest first. */
+  get queued(): QueuedRequestInfo[] {
+    return this.queue.map((q) => q.info);
+  }
 
+  /**
+   * Returns the Response (any status). Throws RequestError on network/timeout, and DeferredError
+   * when the policy holds the request back and it was not sent with `whenDeferred: 'queue'`.
+   */
+  async fetch(path: string, options: RequestOptions = {}): Promise<Response> {
+    const priority = options.priority ?? 'normal';
+    const reason = this.deferReason(priority, options.essential ?? false);
+    if (reason) {
+      const queue = options.whenDeferred === 'queue';
+      this.deps.onDeferred?.(path, priority, queue);
+      if (!queue) throw new DeferredError(priority, reason);
+      return this.enqueue(path, options, priority, reason);
+    }
+    return this.dispatch(path, options);
+  }
+
+  private enqueue(
+    path: string,
+    options: RequestOptions,
+    priority: Priority,
+    reason: string,
+  ): Promise<Response> {
+    return new Promise<Response>((resolve, reject) => {
+      if (options.signal?.aborted) {
+        reject(new DeferredError(priority, 'cancelled before it was sent'));
+        return;
+      }
+      const method = options.method ?? 'GET';
+      const waiter: Waiter = { resolve, reject };
+      // The same GET queued twice is sent once; every caller gets its own copy of the response.
+      let entry =
+        method === 'GET'
+          ? this.queue.find((q) => q.info.method === 'GET' && q.info.path === path)
+          : undefined;
+      if (entry) {
+        entry.waiters.push(waiter);
+      } else {
+        if (this.queue.length >= MAX_QUEUED_REQUESTS) {
+          reject(new DeferredError(priority, `${reason}; the deferred-request queue is full`));
+          return;
+        }
+        entry = {
+          info: { path, method, priority, queuedAt: Date.now(), reason },
+          options,
+          waiters: [waiter],
+        };
+        this.queue.push(entry);
+        this.notifyQueue();
+      }
+      const queued = entry;
+      options.signal?.addEventListener(
+        'abort',
+        () => {
+          const i = queued.waiters.indexOf(waiter);
+          if (i < 0) return; // already sent
+          queued.waiters.splice(i, 1);
+          if (queued.waiters.length === 0) {
+            const at = this.queue.indexOf(queued);
+            if (at >= 0) this.queue.splice(at, 1);
+            this.notifyQueue();
+          }
+          reject(new DeferredError(priority, 'cancelled before it was sent'));
+        },
+        { once: true },
+      );
+    });
+  }
+
+  /**
+   * Sends every queued request the current policy now allows, oldest first. Call it whenever the
+   * policy may have changed; it is cheap when the queue is empty. Returns how many were sent.
+   */
+  release(): number {
+    if (this.queue.length === 0) return 0;
+    const released: QueuedRequest[] = [];
+    for (const entry of [...this.queue]) {
+      if (this.deferReason(entry.info.priority, entry.options.essential ?? false)) continue;
+      this.queue.splice(this.queue.indexOf(entry), 1);
+      released.push(entry);
+    }
+    if (released.length === 0) return 0;
+    this.notifyQueue();
+    this.deps.onReleased?.(released.map((r) => r.info));
+    for (const entry of released) {
+      const waiters = entry.waiters.splice(0);
+      const run = this.dispatch(entry.info.path, entry.options);
+      for (const w of waiters) {
+        run.then((res) => w.resolve(waiters.length > 1 ? res.clone() : res), w.reject);
+      }
+    }
+    return released.length;
+  }
+
+  private notifyQueue(): void {
+    this.deps.onQueueChange?.(this.queued);
+  }
+
+  private async dispatch(path: string, options: RequestOptions): Promise<Response> {
+    const method = options.method ?? 'GET';
     const headers = new Headers();
     if (options.auth !== false) {
       const token = this.deps.getToken();

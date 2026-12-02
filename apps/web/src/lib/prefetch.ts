@@ -48,7 +48,7 @@ export async function warmCaches(reason: string): Promise<void> {
   try {
     // Everything starts at once: the point is to finish before the network gets worse. The
     // requests count as essential because the decision to warm was made under a healthier policy.
-    const media = loadMediaIndex().then((items) =>
+    const media = loadMediaIndex(true).then((items) =>
       Promise.allSettled(
         mediaUrls(items, ['med', 'low'] satisfies MediaQuality[]).map(async (url) => {
           const res = await transport.fetch(url, {

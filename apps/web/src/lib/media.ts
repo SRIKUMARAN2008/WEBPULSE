@@ -3,17 +3,34 @@ import { transport } from './context';
 import { getMeta, openWebPulseDb, setMeta, type MediaIndexItem } from './db';
 import { RequestError } from './transport';
 
-/** Media list, cached in IndexedDB so the gallery knows its items offline. */
-export async function loadMediaIndex(): Promise<MediaIndexItem[]> {
+async function fetchMediaIndex(background: boolean): Promise<MediaIndexItem[]> {
   const db = await openWebPulseDb();
+  const items = await transport.json<MediaIndexItem[]>('/api/media', {
+    // With a copy on the device, refreshing the list can wait: queue it until the policy allows
+    // background requests. Without one the gallery has nothing to show, so it is essential.
+    ...(background
+      ? { priority: 'background', whenDeferred: 'queue' }
+      : { priority: 'normal', essential: true }),
+    timeoutMs: 5000,
+  });
+  await setMeta(db, 'mediaIndex', items);
+  return items;
+}
+
+/**
+ * Media list, kept in IndexedDB so the gallery knows its items offline. `fresh` (cache warm-up)
+ * always asks the server; otherwise a stored copy is returned at once and the refresh is a
+ * queued background request.
+ */
+export async function loadMediaIndex(fresh = false): Promise<MediaIndexItem[]> {
+  const db = await openWebPulseDb();
+  const stored = fresh ? undefined : await getMeta(db, 'mediaIndex');
+  if (stored) {
+    fetchMediaIndex(true).catch(() => undefined); // the stored copy stands if this fails
+    return stored;
+  }
   try {
-    const items = await transport.json<MediaIndexItem[]>('/api/media', {
-      priority: 'normal',
-      essential: true,
-      timeoutMs: 5000,
-    });
-    await setMeta(db, 'mediaIndex', items);
-    return items;
+    return await fetchMediaIndex(false);
   } catch {
     return (await getMeta(db, 'mediaIndex')) ?? [];
   }

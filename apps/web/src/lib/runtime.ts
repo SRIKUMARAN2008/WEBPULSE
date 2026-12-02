@@ -52,6 +52,8 @@ function evaluate(): Evaluation {
   }
   const prev = getPolicy();
   setPolicy(ev.policy);
+  // Requests queued under a stricter policy go out as soon as this one allows them.
+  transport.release();
   const last = useApp.getState().lastSample;
   useApp.setState({ evaluation: ev, policy: ev.policy });
   pushHistory({

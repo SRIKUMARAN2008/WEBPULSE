@@ -117,7 +117,12 @@ async function ensureWorkspace(): Promise<boolean> {
   }
 }
 
-async function pull(): Promise<void> {
+/**
+ * Fetches changes made elsewhere. A routine pull is a background request: in DEGRADED and
+ * RECOVERING the policy defers it so the weak link carries this device's writes first, and the
+ * next sync round tries again. A forced pull (Sync now, cache warm-up) goes out as normal.
+ */
+async function pull(force: boolean): Promise<void> {
   const unsettled = new Set(
     useApp
       .getState()
@@ -127,7 +132,7 @@ async function pull(): Promise<void> {
   let cursor = (await getMeta(db, 'pullCursor')) ?? 0;
   for (let page = 0; page < 5; page++) {
     const res = await transport.json<SyncPullResponse>(`/api/sync/pull?since=${cursor}`, {
-      priority: 'normal',
+      priority: force ? 'normal' : 'background',
     });
     for (const change of res.changes) {
       // Local edits waiting to sync win until they are acked or resolved.
@@ -196,7 +201,7 @@ export async function syncTick(force = false): Promise<void> {
       }
       if (!report.networkError) {
         try {
-          await pull();
+          await pull(force);
         } catch (err) {
           if (!(err instanceof DeferredError) && !(err instanceof RequestError)) throw err;
         }
