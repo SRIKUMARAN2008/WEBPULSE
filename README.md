@@ -8,7 +8,7 @@
   <a href="https://webpulse-eight.vercel.app"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-webpulse--eight.vercel.app-8ea2ff?style=flat-square&logo=vercel&logoColor=white"></a>
   <a href="https://youtu.be/HuyyNrkLXJM"><img alt="Demo video" src="https://img.shields.io/badge/demo%20video-3%20min-ff0033?style=flat-square&logo=youtube&logoColor=white"></a>
   <a href="https://github.com/SRIKUMARAN2008/WEBPULSE/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/SRIKUMARAN2008/WEBPULSE/ci.yml?branch=main&style=flat-square&label=CI"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-139%20unit%20%C2%B7%2026%20e2e-34d399?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-147%20unit%20%C2%B7%2026%20e2e-34d399?style=flat-square">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-38bdf8?style=flat-square"></a>
   <br>
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white">
