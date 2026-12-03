@@ -11,19 +11,9 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import { ForecastHorizon } from '@/components/ForecastHorizon';
 import { Brand, UpdateNotice } from '@/components/Shell';
-import { TiltScreen, useNarrow } from '@/components/ui/tilt-screen';
 import { ImageStreamHero, type StreamImage } from '@/components/ui/image-stream-hero';
-import {
-  ALERT_MODES,
-  AnimatedNumber,
-  fmtMs,
-  fmtPct,
-  MODE_HEX,
-  MODE_STYLE,
-  ModeBadge,
-} from '@/components/ui';
+import { ALERT_MODES, fmtMs, MODE_HEX, MODE_STYLE, ModeBadge } from '@/components/ui';
 import { REFERENCE_RESULTS } from '@/lib/reference-benchmark';
 import { useSmoothScroll } from '@/lib/smooth-scroll';
 import { useApp } from '@/stores/app';
@@ -31,8 +21,8 @@ import { useLandingMotion } from './landing-motion';
 import { useTraceDraw } from './use-trace-draw';
 
 /*
- * Landing page at /welcome, outside the dashboard shell. The hero is the container-scroll
- * effect, and the "screen" inside it is the running app's own live readings, not a screenshot.
+ * Landing page at /welcome, outside the dashboard shell. The hero headline sits over the
+ * image corridor; the live mode shows in the header badge, the CTA chip and the footer.
  */
 
 /** The four stages, in order. Numbered because the order is the point. */
@@ -123,66 +113,6 @@ function useModeColour() {
   useEffect(() => {
     document.documentElement.style.setProperty('--mode', MODE_HEX[mode ?? 'STABLE']);
   }, [mode]);
-}
-
-function LivePreview() {
-  const evaluation = useApp((s) => s.evaluation);
-  const history = useApp((s) => s.history);
-  const narrow = useNarrow();
-
-  if (!evaluation) {
-    return (
-      <div className="grid h-full place-items-center p-6 text-center" aria-busy="true">
-        <div>
-          <p className="eyebrow">Live, this tab</p>
-          <p className="display mt-2 text-2xl font-medium text-muted">Gathering evidence…</p>
-          <p className="mt-1 text-sm text-faint">The first readings arrive in a few seconds.</p>
-        </div>
-      </div>
-    );
-  }
-
-  const { features: f, prediction: p } = evaluation;
-  const mode = MODE_STYLE[evaluation.mode];
-  return (
-    <div className="flex h-full flex-col gap-4 p-3 md:p-2">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="eyebrow">Live, this tab, right now</p>
-          <div className="mt-2 flex items-center gap-3">
-            <span
-              className={`h-2.5 w-2.5 shrink-0 rounded-full ${mode.dot} ${ALERT_MODES.has(evaluation.mode) ? 'animate-pulse-dot' : ''}`}
-              aria-hidden
-            />
-            <span className={`display text-4xl font-medium leading-none md:text-5xl ${mode.text}`}>
-              {mode.label}
-            </span>
-          </div>
-        </div>
-        <div className="flex gap-6 text-right">
-          <div>
-            <div className="num text-2xl font-light tracking-tight md:text-3xl">
-              <AnimatedNumber value={f.ewmaLatencyMs} />
-              <span className="ml-1 text-sm text-faint">ms</span>
-            </div>
-            <div className="text-xs text-muted">smoothed latency</div>
-          </div>
-          <div className="max-sm:hidden">
-            <div className="num text-2xl font-light tracking-tight md:text-3xl">
-              {p.status === 'OK' ? fmtPct(p.risk) : '—'}
-            </div>
-            <div className="text-xs text-muted">risk score · next {p.horizonS} s</div>
-          </div>
-        </div>
-      </div>
-      {/* The forecast chart already plots latency; the full timeline does not fit the screen's fixed height. */}
-      <ForecastHorizon evaluation={evaluation} history={history} height={narrow ? 170 : 240} />
-      <p className="mt-auto text-xs text-faint">
-        Median {fmtMs(f.p50LatencyMs)} · jitter {fmtMs(f.jitterMs)} · failures{' '}
-        {fmtPct(f.failureRateShort)} over the last 10 s
-      </p>
-    </div>
-  );
 }
 
 /** Live mode label and smoothed latency for the CTA chip and the footer status line. */
@@ -450,7 +380,7 @@ export default function Landing() {
 
       <main id="main" className="relative">
         {/* The corridor runs behind the hero copy; the scrims keep the headline legible and
-            fade it out before the live panel. */}
+            fade it out before the next section. */}
         <ImageStreamHero
           images={STREAM_IMAGES}
           axis={48}
@@ -465,44 +395,34 @@ export default function Landing() {
             aria-hidden
           />
         </ImageStreamHero>
-        <TiltScreen
-          offset={['start start', 'end end']}
-          title={
-            <div className="mb-16 px-2 md:mb-24">
-              <h1
-                data-split
-                className="display mx-auto max-w-4xl text-4xl font-medium leading-[1.02] md:text-[4.25rem]"
-              >
-                <span className="block text-muted">
-                  Your app should know the network is failing
-                </span>
-                <span className="block">before it fails.</span>
-              </h1>
-              <p
-                data-hero-rise
-                className="mx-auto mt-6 max-w-[58ch] text-base leading-relaxed text-muted md:text-lg"
-              >
-                WebPulse times every request, forecasts the next 15 seconds and changes how the app
-                loads, syncs and caches before the connection drops. Nothing you type is lost.
-              </p>
-              <div data-hero-rise className="mt-8 flex flex-wrap justify-center gap-3">
-                <Link to="/" className="btn btn-primary">
-                  Open the dashboard
-                  <ArrowRight className="h-4 w-4" aria-hidden />
-                </Link>
-                <Link to="/sim" className="btn">
-                  <FlaskConical className="h-4 w-4" aria-hidden />
-                  Break the network
-                </Link>
-              </div>
-              <p data-hero-rise className="mt-5 text-[13px] text-faint">
-                The panel below is this tab&apos;s own live reading, not a screenshot.
-              </p>
+        <section className="relative flex min-h-[40rem] items-center justify-center px-4 pb-24 pt-16 sm:px-6 md:min-h-[48rem]">
+          <div className="mx-auto max-w-5xl text-center">
+            <h1
+              data-split
+              className="display mx-auto max-w-4xl text-4xl font-medium leading-[1.02] md:text-[4.25rem]"
+            >
+              <span className="block text-muted">Your app should know the network is failing</span>
+              <span className="block">before it fails.</span>
+            </h1>
+            <p
+              data-hero-rise
+              className="mx-auto mt-6 max-w-[58ch] text-base leading-relaxed text-muted md:text-lg"
+            >
+              WebPulse times every request, forecasts the next 15 seconds and changes how the app
+              loads, syncs and caches before the connection drops. Nothing you type is lost.
+            </p>
+            <div data-hero-rise className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link to="/" className="btn btn-primary">
+                Open the dashboard
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+              <Link to="/sim" className="btn">
+                <FlaskConical className="h-4 w-4" aria-hidden />
+                Break the network
+              </Link>
             </div>
-          }
-        >
-          <LivePreview />
-        </TiltScreen>
+          </div>
+        </section>
 
         <section
           aria-labelledby="how"
