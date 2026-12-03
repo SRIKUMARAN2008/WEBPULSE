@@ -12,9 +12,8 @@ import {
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { ForecastHorizon } from '@/components/ForecastHorizon';
-import { NetworkTimeline } from '@/components/charts';
 import { Brand, UpdateNotice } from '@/components/Shell';
-import { TiltScreen } from '@/components/ui/tilt-screen';
+import { TiltScreen, useNarrow } from '@/components/ui/tilt-screen';
 import { ImageStreamHero, type StreamImage } from '@/components/ui/image-stream-hero';
 import {
   ALERT_MODES,
@@ -129,6 +128,7 @@ function useModeColour() {
 function LivePreview() {
   const evaluation = useApp((s) => s.evaluation);
   const history = useApp((s) => s.history);
+  const narrow = useNarrow();
 
   if (!evaluation) {
     return (
@@ -175,10 +175,8 @@ function LivePreview() {
           </div>
         </div>
       </div>
-      <ForecastHorizon evaluation={evaluation} history={history} height={170} />
-      <div className="hidden md:block">
-        <NetworkTimeline points={history} />
-      </div>
+      {/* The forecast chart already plots latency; the full timeline does not fit the screen's fixed height. */}
+      <ForecastHorizon evaluation={evaluation} history={history} height={narrow ? 170 : 240} />
       <p className="mt-auto text-xs text-faint">
         Median {fmtMs(f.p50LatencyMs)} · jitter {fmtMs(f.jitterMs)} · failures{' '}
         {fmtPct(f.failureRateShort)} over the last 10 s

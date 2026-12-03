@@ -13,7 +13,8 @@ type ScrollOffset = NonNullable<Parameters<typeof useScroll>[0]>['offset'];
 
 const NARROW = '(max-width: 768px)';
 
-function useNarrow(): boolean {
+/** True below the `md` breakpoint, where the screen is shorter. */
+export function useNarrow(): boolean {
   return useSyncExternalStore(
     (notify) => {
       const mq = matchMedia(NARROW);
