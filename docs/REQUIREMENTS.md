@@ -27,13 +27,13 @@ Every item below is built, wired into the running app, and covered by tests. "Wh
 
 ### Example: "Connectivity degradation likely within 15 seconds." It proactively…
 
-| Step                                | How WebPulse does it                                                                                                     | Where to see it                                         | Tests                                      | Status |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------ | ------ |
-| Predicts degradation within 15 s    | `HeuristicPredictor`: 15 s horizon, risk, confidence, contributors, time-to-threshold ("Degradation likely within ~N s") | Overview → Forecast · next 15 s                         | `prediction.test.ts`, `evaluation.test.ts` | ✅     |
-| Downloads required resources        | `warmCaches()` on the first warning                                                                                      | Overview → Proactive response (timed after the warning) | `playbook.test.ts`                         | ✅     |
-| Queues non-critical requests        | Deferred-request queue in the transport; writes in the persistent op queue                                               | Proactive response; API calls row                       | `transport.test.ts`, `sync.test.ts`        | ✅     |
-| Compresses future payloads          | gzip of sync bodies from DEGRADED on                                                                                     | Proactive response                                      | `api.test.ts`                              | ✅     |
-| Switches to offline-first execution | Forecast risk ≥ 85% alone escalates to CRITICAL, before requests fail                                                    | Proactive response ("before failure"); mode badge       | `state.test.ts`, `simulation.spec.ts`      | ✅     |
+| Step                                | How WebPulse does it                                                                                                                                                                 | Where to see it                                         | Tests                                      | Status |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------ | ------ |
+| Predicts degradation within 15 s    | `AdaptivePredictor` (hand-set `HeuristicPredictor` prior, learned on the device): 15 s horizon, risk, confidence, contributors, time-to-threshold ("Degradation likely within ~N s") | Overview → Forecast · next 15 s                         | `prediction.test.ts`, `evaluation.test.ts` | ✅     |
+| Downloads required resources        | `warmCaches()` on the first warning                                                                                                                                                  | Overview → Proactive response (timed after the warning) | `playbook.test.ts`                         | ✅     |
+| Queues non-critical requests        | Deferred-request queue in the transport; writes in the persistent op queue                                                                                                           | Proactive response; API calls row                       | `transport.test.ts`, `sync.test.ts`        | ✅     |
+| Compresses future payloads          | gzip of sync bodies from DEGRADED on                                                                                                                                                 | Proactive response                                      | `api.test.ts`                              | ✅     |
+| Switches to offline-first execution | Forecast risk ≥ 85% alone escalates to CRITICAL, before requests fail                                                                                                                | Proactive response ("before failure"); mode badge       | `state.test.ts`, `simulation.spec.ts`      | ✅     |
 
 ### Expected output: a working application demonstrating…
 
@@ -46,7 +46,7 @@ Every item below is built, wired into the running app, and covered by tests. "Wh
 | O10 | Offline capability                                 | Installable, precached shell; IndexedDB-first workspace; reload with no network                     | DevTools → Offline, then reload    | `offline.spec.ts`                                              | ✅     |
 | O12 | Measurable improvement under simulated degradation | Seeded scenarios: reactive baseline vs queue-only vs WebPulse, in-browser and in `npm run bench`    | Benchmark page; `docs/benchmark/`  | `benchmark.test.ts`                                            | ✅     |
 
-**Known limits, stated openly:** mean warning lead is 4.3 s before the network counts as degraded (offline-first came about 17 s before the outage on `degrading-network`); recall is about 30%; on `flaky-commute` 3 of 6 outages start with no warning signs, so offline-first could not come early there.
+**Known limits, stated openly:** mean warning lead is 6.3 s before the network counts as degraded (offline-first came about 16 s before the outage on `degrading-network`); per-prediction recall is about 40%; on `flaky-commute` 2 of 7 outages start with no warning signs, so offline-first could not come early there. On a network that keeps changing character, the on-device learning warns before fewer outages than the hand-set weights (19 vs 31 of 45 in `npm run eval:forecast`).
 
 ## Enhancements
 
@@ -60,7 +60,7 @@ Every item below is built, wired into the running app, and covered by tests. "Wh
 
 ## Honesty rules
 
-- The predictor is a **statistical heuristic**, never described as AI or ML.
+- The predictor is described exactly as what it is: a hand-set logistic score that learns on the device by Bayesian online logistic regression from its own outcomes. Never called "AI", never claimed to be pre-trained, and its learning results are reported only on held-out seeds, including where it does worse.
 - No invented accuracy figures. Metrics show **N/A** when a denominator is zero.
 - Simulated measurements are labelled **SIMULATED**.
 
@@ -70,3 +70,4 @@ Every item below is built, wired into the running app, and covered by tests. "Wh
 | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
 | 1 Dec 2026 | File created from the plan. Live track page still to be re-checked by the participant.                                   |
 | 3 Dec 2026 | Rewritten as a checklist with app locations and tests; added the deferred-request queue and the Proactive response card. |
+| 3 Dec 2026 | Forecast learns on the device (`AdaptivePredictor`); honesty rule updated to describe it exactly.                        |

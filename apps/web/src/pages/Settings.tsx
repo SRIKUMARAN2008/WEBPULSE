@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Card, fmtMs, fmtPct, MODE_STYLE, PageHeader } from '../components/ui';
+import { resetForecastModel } from '../lib/context';
 import { openWebPulseDb } from '../lib/db';
 import { getSimInfo } from '../lib/sim';
 import { resetTour, useTour } from '../lib/tour';
@@ -185,6 +186,58 @@ const FIELDS: {
   },
 ];
 
+/** On/off switch for the self-learning forecast, with what it has learned so far. */
+function LearningPanel({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const learning = useApp((st) =>
+    st.evaluation?.prediction.status === 'OK' ? st.evaluation.prediction.learning : undefined,
+  );
+  return (
+    <div className="mb-4 rounded-xl border border-line bg-bg/40 p-4 text-sm">
+      <label className="flex cursor-pointer items-start gap-4">
+        <span className="relative mt-0.5 inline-flex shrink-0">
+          <input
+            type="checkbox"
+            role="switch"
+            className="peer sr-only"
+            checked={on}
+            onChange={(e) => onChange(e.target.checked)}
+          />
+          <span className="h-6 w-11 rounded-full border border-line-strong bg-surface-3 transition-colors peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent" />
+          <span className="absolute left-1 top-1 h-4 w-4 rounded-full bg-muted shadow transition-transform peer-checked:translate-x-5 peer-checked:bg-accent-ink" />
+        </span>
+        <span>
+          <span className="font-medium">Learn from this network</span>
+          <span className="mt-1 block text-xs text-muted">
+            Each forecast is checked against what actually happened in the next{' '}
+            {useSettings.getState().horizonS} s, and the forecast re-weights its signals for this
+            network. It learns on this device only; Sim Lab runs are never kept. Off: the hand-set
+            weights only.
+          </span>
+        </span>
+      </label>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs">
+        <span className="text-muted" data-testid="learning-status">
+          {!on
+            ? 'Learning is off.'
+            : learning
+              ? `Learned from ${learning.updates} outcomes (${learning.positives} followed by trouble) · trusts it ${fmtPct(learning.trust)}`
+              : 'Waiting for the first forecast.'}
+        </span>
+        <button
+          className="btn btn-sm"
+          onClick={() => {
+            resetForecastModel();
+            logEvent('info', 'Forecast reset to its hand-set weights');
+            toast('The forecast forgot what it learned');
+          }}
+        >
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Forget what it learned
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function Settings() {
   const s = useSettings();
   const unsettled = useApp((st) => st.sync.unsettled);
@@ -284,6 +337,7 @@ export default function Settings() {
         </Card>
 
         <Card title="Prediction & thresholds" icon={Brain}>
+          <LearningPanel on={s.learnForecast} onChange={(on) => set({ learnForecast: on })} />
           <div className="space-y-2.5">
             {FIELDS.map((f) => (
               <NumberField

@@ -62,7 +62,8 @@ Most web apps only _react_ to the network: when it slows down, the app slows dow
 ## ✨ Features
 
 - **Live network monitoring:** every request feeds latency, jitter, failure and timeout features into a ring buffer.
-- **Short-term forecast:** a transparent statistical predictor scores degradation risk for the next 15 s, with an uncertainty cone and the reasons behind it.
+- **Short-term forecast:** an explainable logistic model scores degradation risk for the next 15 s, with an uncertainty cone and the reasons behind it.
+- **A forecast that learns your network, on the device:** every forecast is checked against what actually happened 15 s later, and a Bayesian online learner re-weights the signals for _this_ network, starting from hand-set weights and trusting what it learned only as far as its track record earns. No dataset, no server, nothing leaves the device; Sim Lab runs are never kept. On held-out runs it cut false alarms about 3× and raised precision from 51% to 86% ([results](docs/benchmark/forecast-learning.md)).
 - **Proactive response, timed:** the overview replays the official example live. When the forecast warns, it ticks off _downloads required resources → queues non-critical requests → compresses future payloads → switches to offline-first_, each with its time after the warning and whether it came before the first failed request.
 - **Six network modes:** Healthy, Stable, Degraded, Critical, Offline and Recovering, driven by the forecast and the current state.
 - **Offline-first workspace:** tasks and notes live in IndexedDB; the service worker opens the app with no network at all.
@@ -109,51 +110,65 @@ Each mode sets behaviour in all seven adaptation areas of the challenge:
 
 The baseline against the queue shows what the **queue** buys. The queue against WebPulse shows what the **prediction** buys, and what it costs.
 
-**Sample sizes.** Each scenario ran 3 times (seeds 1, 2 and 3) for each client. A degrading-network run lasts 70 s and makes 140 writes; a flaky-commute run makes 88. That gives **420 and 264 intended writes per client**, and the table sums them over the three runs. Forecast-quality figures are pooled from the same runs: 69 labelled predictions and 3 degradation events on degrading-network, and 43 predictions and 6 events on flaky-commute.
+**Sample sizes.** Each scenario ran 3 times (seeds 1, 2 and 3) for each client. A degrading-network run lasts 70 s and makes 140 writes; a flaky-commute run makes 88. That gives **420 and 264 intended writes per client**, and the table sums them over the three runs. Forecast-quality figures are pooled from the same runs: 74 labelled predictions and 3 degradation events on degrading-network, and 46 predictions and 7 events on flaky-commute.
 
-| 3 seeds per scenario (re-run 1 Dec)                 | Reactive baseline | Queue only   | WebPulse                  |
+| 3 seeds per scenario (re-run 3 Dec)                 | Reactive baseline | Queue only   | WebPulse                  |
 | --------------------------------------------------- | ----------------- | ------------ | ------------------------- |
 | Writes lost, degrading-network (of 420)             | 144               | **0**        | **0**                     |
 | Writes lost, flaky-commute (of 264)                 | 110               | **0**        | **0**                     |
 | Duplicated writes / final-state mismatches (both)   | 0 / 124           | 0 / 0        | 0 / 0                     |
-| Time users waited on the network, degrading-network | 230.6 s           | 0 s          | 0 s                       |
-| Failed sync requests, degrading-network             | 144               | 18           | **1**                     |
-| Failed sync requests, flaky-commute                 | 110               | 29           | **21**                    |
-| Request body bytes, degrading-network               | 21.0 KB¹          | 171.9 KB     | **67.5 KB** (gzip)        |
-| Backlog drain after reconnect, degrading / flaky    | no queue          | 10.1 / 3.5 s | 7.8 / 5.3 s               |
-| Action to server confirmation (mean), degrading     | 0.5 s¹            | **8.5 s**    | 10.2 s                    |
-| Offline-first engaged before the outage, degrading  | n/a               | n/a          | 3 of 3 runs, 17.4 s ahead |
+| Time users waited on the network, degrading-network | 226.1 s           | 0 s          | 0 s                       |
+| Failed sync requests, degrading-network             | 144               | 19           | **1**                     |
+| Failed sync requests, flaky-commute                 | 110               | 28           | **19**                    |
+| Request body bytes, degrading-network               | 21.0 KB¹          | 187.7 KB     | **67.0 KB** (gzip)        |
+| Backlog drain after reconnect, degrading / flaky    | no queue          | 12.2 / 4.3 s | 7.6 / 4.7 s               |
+| Action to server confirmation (mean), degrading     | 0.5 s¹            | 9.8 s        | 9.7 s                     |
+| Offline-first engaged before the outage, degrading  | n/a               | n/a          | 3 of 3 runs, 16.3 s ahead |
 
 ¹ The baseline sends only the fields and confirms fast, because every write it couldn't confirm is simply lost.
 
-**What the prediction adds over a plain queue.** On the degrading network, WebPulse sees trouble coming and backs off before the outage. It sent 1 failing sync request instead of 18, 61% fewer bytes, and drained the backlog sooner. **What it costs:** it syncs less often while the network is degrading, so on average a write waited 1.7 s longer before the server confirmed it (it was safe in the local queue all along). On flaky-commute, where outages start without warning, the gain is smaller: 21 vs 29 failed requests and half the bytes, but a slower drain. The benefits the benchmark can't measure, such as prefetching, lower media quality and local search, are driven by the same forecast.
+**What the prediction adds over a plain queue.** On the degrading network, WebPulse sees trouble coming and backs off before the outage. It sent 1 failing sync request instead of 19, 64% fewer bytes, and drained the backlog sooner. **What it costs:** it syncs less often while the network is degrading. In this run a write's mean wait for server confirmation came out the same as the queue's (9.7 vs 9.8 s), but the previous run measured it 1.7 s longer, so expect up to about 2 s (the write is safe in the local queue all along). On flaky-commute, where most outages start without warning, the gain is smaller: 19 vs 28 failed requests and half the bytes, but a slightly slower drain. The benefits the benchmark can't measure, such as prefetching, lower media quality and local search, are driven by the same forecast.
 
-Forecast quality is scored separately, from the same runs' samples replayed in time order. On degrading-network, **3 of 3 degradations were warned, with a mean lead of 4.3 s**, every warning was right (precision 100%, 13/13) and there were 0 false alarms in 24 quiet predictions. On flaky-commute, 3 of 6 outages had no warning: they started without any warning signs, which no forecast can see. That is the queue's job, and it lost nothing.
+Forecast quality is scored separately, from the same runs' samples replayed in time order. On degrading-network, **3 of 3 degradations were warned, with a mean lead of 6.3 s**, every warning was right (precision 100%, 19/19) and there were 0 false alarms in 29 quiet predictions. On flaky-commute, 5 of 7 outages were warned (6.2 s ahead, 17/17 warnings right) and 2 had no warning: they started without any warning signs, which no forecast can see. That is the queue's job, and it lost nothing. (Before the forecast learned on the device, the same benchmark measured a 4.3 s lead, 13/13 warnings and 3 of 6 flaky-commute outages warned.)
 
-**Why 4.3 s and 17.4 s, if the forecast looks 15 s ahead?** The 15 s is the forecast's look-ahead window, not a promised lead time: on degrading-network it first warned a mean 4.3 s before the network began to count as degraded (median latency over 800 ms), and that rising forecast had already switched the app to offline-first a mean 17.4 s before the full outage, which comes later.
+**Why 6.3 s and 16.3 s, if the forecast looks 15 s ahead?** The 15 s is the forecast's look-ahead window, not a promised lead time: on degrading-network it first warned a mean 6.3 s before the network began to count as degraded (median latency over 800 ms), and that rising forecast had already switched the app to offline-first a mean 16.3 s before the full outage, which comes later.
 
-Recall _per prediction_ is lower (29% on degrading-network, 13 of 45). It counts every forecast made in the 15 s before an outage, including the early ones made before any warning sign existed, so it can't reach 100% even when every outage is caught. For the question "did the app see it coming?", the per-outage figure above is the one that answers it.
+Recall _per prediction_ is lower (42% on degrading-network, 19 of 45). It counts every forecast made in the 15 s before an outage, including the early ones made before any warning sign existed, so it can't reach 100% even when every outage is caught. For the question "did the app see it coming?", the per-outage figure above is the one that answers it.
+
+### The forecast learns your network
+
+The live runs above are 70 s each, too short for learning to matter much. `npm run eval:forecast` measures it over longer sessions: about ten minutes of the same seeded fault model per session, replayed in time order, with every forecast scored on an outcome it could not yet see. Held-out seeds 1–5, pooled:
+
+| Hand-set → self-learning       | Degrading network ×8 | Flaky commute ×8  | Mixed (keeps changing) |
+| ------------------------------ | -------------------- | ----------------- | ---------------------- |
+| Brier score (lower is better)  | 0.231 → **0.151**    | 0.409 → **0.327** | 0.209 → **0.199**      |
+| Precision of warnings          | 51% → **86%**        | 62% → **85%**     | 47% → 39%              |
+| False-alarm rate               | 7.0% → **2.3%**      | 15.8% → **4.6%**  | 6.9% → **4.9%**        |
+| Degradations warned beforehand | 40 / 40 → 40 / 40    | 48 / 88 → 48 / 88 | 31 / 45 → **19 / 45**  |
+| Mean warning lead              | 3.0 s → **5.5 s**    | 5.4 s → 5.4 s     | 4.6 s → 5.1 s          |
+
+On a network that behaves consistently, learning makes the forecast both more right and earlier: three times fewer false alarms, and on the degrading network warnings come 2.5 s sooner. **Where it loses:** on a network that keeps switching between a slow-but-steady link and real trouble, it learns that latency is usually harmless and then warns before fewer outages (19 vs 31 of 45). Trust in the learned model swings back towards the hand-set weights as it starts losing, but not fast enough to catch all of them. Learning can be switched off in Settings, and the offline queue protects data either way. Full tables: [forecast-learning.md](docs/benchmark/forecast-learning.md).
 
 ### Questions a reviewer might ask
 
 <details>
 <summary><b>A plain offline queue already loses nothing. What does the prediction add?</b></summary>
 
-The queue makes the app _safe_; the forecast makes it _efficient_ and lets it act early. With the same queue, WebPulse on degrading-network sent 1 failing sync request instead of 18, sent 61% fewer bytes and drained the backlog sooner, because it switched to offline-first about 17 s before the outage instead of finding out by failing. The same forecast also drives what the benchmark can't count: prefetching before the drop, lower media quality, compressed bodies and search moving to the device.
+The queue makes the app _safe_; the forecast makes it _efficient_ and lets it act early. With the same queue, WebPulse on degrading-network sent 1 failing sync request instead of 19, sent 64% fewer bytes and drained the backlog sooner, because it switched to offline-first about 16 s before the outage instead of finding out by failing. The same forecast also drives what the benchmark can't count: prefetching before the drop, lower media quality, compressed bodies and search moving to the device.
 
 </details>
 
 <details>
 <summary><b>Why is the gain small on flaky-commute?</b></summary>
 
-Its outages start with no warning signs, so there is nothing to predict, and WebPulse behaves almost like the queue (21 vs 29 failed requests, half the bytes, a slower drain). This is shown rather than hidden: a forecaster that claimed to see those outages coming would be overfitted. The thresholds were hand-set and never tuned to either scenario.
+Most of its outages start with no warning signs, so there is little to predict, and WebPulse behaves much like the queue (19 vs 28 failed requests, half the bytes, a slightly slower drain). This is shown rather than hidden: a forecaster that claimed to see every one of those outages coming would be overfitted. The hand-set thresholds were never tuned to either scenario, and the learner's settings were chosen on different seeds from the ones reported.
 
 </details>
 
 <details>
 <summary><b>What does it cost?</b></summary>
 
-While the network is degrading, WebPulse syncs less often, so a write waits about 1.7 s longer on average for server confirmation (8.5 s vs 10.2 s). The write is saved in the local queue the whole time, and the UI shows it as `pending`.
+While the network is degrading, WebPulse syncs less often, so a write can wait longer for server confirmation: 1.7 s longer on average in the previous run (8.5 s vs 10.2 s), the same in this one (9.8 s vs 9.7 s). The write is saved in the local queue the whole time, and the UI shows it as `pending`. Learning on the device has its own cost on networks that keep changing character; see [The forecast learns your network](#the-forecast-learns-your-network).
 
 </details>
 
@@ -167,7 +182,7 @@ A web page can't. Browsers don't expose the Wi-Fi name, signal strength or saved
 <details>
 <summary><b>Is the predictor machine learning?</b></summary>
 
-No. It is a logistic score over eight hand-weighted network features (latency level, trend and projection, jitter, failure and timeout rates, consecutive failures). Every forecast lists each feature's contribution, so the app can always show why the risk is what it is.
+It starts as a logistic score over hand-weighted network features (latency level, trend and projection, jitter, failure and timeout rates, consecutive failures) and then learns on the device. Nothing is pre-trained and no dataset is used: the forecaster labels its own past forecasts with what actually happened in the next 15 s and updates a Bayesian logistic regression one outcome at a time, with the hand-set weights as its prior. It stays a single logistic model, so every forecast still lists each feature's contribution and the app can always show why the risk is what it is. How it works: [Architecture → Learning on the device](docs/ARCHITECTURE.md#learning-on-the-device-predictionadaptivets).
 
 </details>
 
@@ -318,12 +333,13 @@ Locally, `neon env pull` writes both URLs to `.env.local` (gitignored), and `npm
 | [Architecture](docs/ARCHITECTURE.md)                        | Predictor, modes, adaptation policy and sync protocol |
 | [API reference](docs/API.md)                                | Every HTTP endpoint, headers and payloads             |
 | [Benchmark methodology](docs/benchmark/methodology.md)      | How the three-client comparison is run                |
+| [Forecast learning](docs/benchmark/forecast-learning.md)    | Self-learning vs hand-set forecast, held-out seeds    |
 | [Implementation plan](docs/planning/IMPLEMENTATION_PLAN.md) | Day-by-day build plan                                 |
 | [Project analysis](docs/planning/PROJECT_ANALYSIS.md)       | Problem analysis and design decisions                 |
 
 ## 🔍 Disclosure
 
-- **Predictor:** a statistical heuristic (logistic of hand-weighted features). No machine-learning model and no external dataset are used. Weights and thresholds are hand-set, not fitted to the benchmark scenarios.
+- **Predictor:** a logistic model whose starting weights are hand-set (not fitted to the benchmark scenarios), which then learns on each device by Bayesian online logistic regression from its own observed outcomes. No pre-trained model and no external dataset are used. Its three learning settings were chosen on synthetic seeds 100–102; all reported learning results use held-out seeds.
 - **AI assistance:** Claude Code (Anthropic's Claude), an AI coding assistant, was used throughout development for planning, writing and reviewing code, tests and documentation. Commits it helped write carry a `Co-Authored-By: Claude` trailer. The participant directed the design, reviewed the changes, and understands and can explain all of the code.
 - **Third-party libraries:**
   - Runtime: Zod, Express, helmet, cors, express-rate-limit, node-postgres (pg), PGlite, tsx, React, React Router, zustand, idb, lucide-react (icons), clsx and tailwind-merge (class names), Fontsource (Geist, Geist Mono fonts).

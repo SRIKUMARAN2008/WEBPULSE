@@ -4,7 +4,7 @@ import {
   evaluatePredictor,
   type PredictionMetrics,
 } from '../evaluation/metrics.js';
-import { HeuristicPredictor } from '../prediction/heuristic.js';
+import { AdaptivePredictor } from '../prediction/adaptive.js';
 import { createRng } from '../rng.js';
 import type { Entity, OpResult, Scenario, SyncPullResponse } from '../schemas.js';
 import { scenarioDuration } from '../simulation/scenarios.js';
@@ -311,7 +311,8 @@ async function runQueuedClient(
   signal: AbortSignal | undefined,
   live: { acked: number; waiting: number; mode: NetworkMode },
 ) {
-  const engine = new NetworkEngine(Date.now());
+  // The same self-learning forecaster as the web app, starting from its hand-set prior.
+  const engine = new NetworkEngine(Date.now(), { predictor: new AdaptivePredictor() });
   const samples: Sample[] = [];
   const modeTimeline: { t: number; mode: NetworkMode }[] = [];
   let policy: AdaptationPolicy = adaptive
@@ -562,7 +563,7 @@ export async function runBenchmark(options: BenchmarkOptions): Promise<Benchmark
       checkIntegrity(wp.ctx, intents),
     ]);
 
-    const { metrics } = evaluatePredictor(wpRun.samples, new HeuristicPredictor(), {
+    const { metrics } = evaluatePredictor(wpRun.samples, new AdaptivePredictor(), {
       ...DEFAULT_EVALUATION_OPTIONS,
     });
 

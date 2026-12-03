@@ -85,6 +85,19 @@ export interface PredictionOk {
   /** Estimated seconds until latency crosses the degradation threshold; null if not trending up. */
   timeToThresholdS: number | null;
   sampleCount: number;
+  /** Present for a self-learning predictor: how many of its own past forecasts it has learned from. */
+  learning?: LearningStatus;
+}
+
+export interface LearningStatus {
+  /** Past forecasts whose outcome has been observed and learned from. */
+  updates: number;
+  /** How many of those were followed by a degradation within the horizon. */
+  positives: number;
+  /** Euclidean distance of the weights in use (and bias) from the hand-set prior. */
+  drift: number;
+  /** How much the forecast relies on the learned model rather than the hand-set prior, in [0, 1]. */
+  trust: number;
 }
 
 export interface PredictionInsufficient {

@@ -70,7 +70,7 @@ describe('HeuristicPredictor', () => {
       series(0, 10_000, 1000, (t) => ok(t, 100)),
       10_000,
     );
-    expect(p.contributors).toHaveLength(8);
+    expect(p.contributors).toHaveLength(9); // 8 hand-weighted signals + recentTrouble (weight 0)
     for (let i = 1; i < p.contributors.length; i++) {
       expect(Math.abs(p.contributors[i - 1]!.contribution)).toBeGreaterThanOrEqual(
         Math.abs(p.contributors[i]!.contribution),

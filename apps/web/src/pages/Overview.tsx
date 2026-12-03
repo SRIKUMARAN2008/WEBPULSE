@@ -45,7 +45,19 @@ const FEATURE_LABEL: Record<string, string> = {
   failureRateRising: 'Failures increasing',
   timeoutRate: 'Timeouts',
   consecutiveFailures: 'Consecutive failures',
+  recentTrouble: 'Trouble in the last minute',
 };
+
+function modelNote(p: Prediction): string {
+  if (p.status !== 'OK' || !p.learning) {
+    return 'Hand-set statistical score (weighted signals → logistic). Learning is off in Settings.';
+  }
+  const { updates, trust } = p.learning;
+  if (updates === 0) {
+    return 'Starts from hand-set weights and learns from each outcome it observes on this device.';
+  }
+  return `Learned on this device from ${updates} observed outcomes; relies ${Math.round(trust * 100)}% on what it learned, the rest on the hand-set weights.`;
+}
 
 function forecastText(p: Prediction): string {
   if (p.status !== 'OK') return '';
@@ -270,10 +282,7 @@ export default function Overview() {
                 </p>
               </div>
             )}
-            <p className="mt-4 border-t border-line pt-3 text-[11px] text-faint">
-              Statistical heuristic (weighted features → logistic score). Not a machine-learning
-              model.
-            </p>
+            <p className="mt-4 border-t border-line pt-3 text-[11px] text-faint">{modelNote(p)}</p>
           </Card>
 
           <ProactivePlaybook />

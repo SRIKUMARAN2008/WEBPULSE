@@ -47,6 +47,13 @@ export interface PredictionMetrics {
   missedEvents: number;
   /** Mean of (event start - first warning in the horizon before it), over warned events (ms). */
   meanLeadTimeMs: number | null;
+  /**
+   * Mean squared error of risk against the outcome (0 or 1) over labelled predictions: lower is
+   * better, 0 is perfect. Scores the risk value itself, not just which side of the threshold it is.
+   */
+  brierScore: number | null;
+  /** Mean negative log-likelihood of the outcomes (risk clipped to [0.001, 0.999]); lower is better. */
+  logLoss: number | null;
 }
 
 const ratio = (num: number, den: number): number | null => (den === 0 ? null : num / den);
@@ -73,6 +80,8 @@ export function scorePredictions(
     trueNegatives: 0,
   };
   const H = options.horizonMs;
+  let squaredError = 0;
+  let negLogLik = 0;
   for (const p of predictions) {
     if (p.risk === null) {
       m.insufficient++;
@@ -89,6 +98,9 @@ export function scorePredictions(
     m.labelled++;
     const positive = p.risk >= options.riskThreshold;
     const actual = eventStarts.some((s) => s > p.t && s <= p.t + H);
+    const r = Math.min(0.999, Math.max(0.001, p.risk));
+    squaredError += (p.risk - (actual ? 1 : 0)) ** 2;
+    negLogLik -= Math.log(actual ? r : 1 - r);
     if (positive && actual) m.truePositives++;
     else if (positive) m.falsePositives++;
     else if (actual) m.falseNegatives++;
@@ -126,6 +138,8 @@ export function scorePredictions(
     events: eventStarts.length,
     missedEvents: missed,
     meanLeadTimeMs: leads.length === 0 ? null : leads.reduce((s, v) => s + v, 0) / leads.length,
+    brierScore: ratio(squaredError, m.labelled),
+    logLoss: ratio(negLogLik, m.labelled),
   };
 }
 

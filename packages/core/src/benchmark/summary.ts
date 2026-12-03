@@ -42,6 +42,8 @@ export interface BenchmarkSummary {
     events: number;
     missedEvents: number;
     meanLeadTimeS: number | null;
+    /** Brier score pooled over every labelled prediction of every run (lower is better). */
+    brierScore: number | null;
   };
   /** Mean over runs where it happened; null if it never did. */
   meanOfflineFirstLeadS: number | null;
@@ -125,6 +127,13 @@ export function summariseRuns(results: BenchmarkResult[]): BenchmarkSummary {
       events: p((r) => r.prediction.events),
       missedEvents: p((r) => r.prediction.missedEvents),
       meanLeadTimeS: leads.length === 0 ? null : mean(leads)! / 1000,
+      brierScore: (() => {
+        const scored = results.filter((r) => r.prediction.brierScore != null);
+        const n = scored.reduce((a, r) => a + r.prediction.labelled, 0);
+        return n === 0
+          ? null
+          : scored.reduce((a, r) => a + r.prediction.brierScore! * r.prediction.labelled, 0) / n;
+      })(),
     },
     meanOfflineFirstLeadS: mean(offlineLeads),
     offlineFirstBeforeOutage: offlineLeads.length,
@@ -178,6 +187,7 @@ export function summaryMarkdown(summary: BenchmarkSummary, results: BenchmarkRes
     `| False-alarm rate | ${na(pr.falseAlarmRate, pct)} | ${pr.falsePositives} FP / ${pr.falsePositives + pr.trueNegatives} predictions with no event |`,
     `| Degradation events | ${pr.events} | ${pr.missedEvents} with no warning beforehand |`,
     `| Mean warning lead time | ${na(pr.meanLeadTimeS, (x) => `${x.toFixed(1)} s`)} | over warned events |`,
+    `| Brier score | ${na(pr.brierScore ?? null, (x) => x.toFixed(3))} | mean (risk − outcome)², lower is better |`,
     `| Labelled predictions | ${pr.labelled} | one per second while not already degraded |`,
     `| Offline-first engaged before the outage | ${summary.offlineFirstBeforeOutage} of ${summary.runs} runs | mean ${na(summary.meanOfflineFirstLeadS, (x) => `${x.toFixed(1)} s`)} ahead |`,
     '',

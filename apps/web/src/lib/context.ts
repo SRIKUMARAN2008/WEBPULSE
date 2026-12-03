@@ -1,12 +1,55 @@
-import { NetworkEngine, type AdaptationPolicy } from '@webpulse/core';
+import {
+  AdaptivePredictor,
+  NetworkEngine,
+  type AdaptationPolicy,
+  type LearnedModel,
+} from '@webpulse/core';
 import { logEvent, useApp } from '../stores/app';
 import { Transport } from './transport';
+
+const MODEL_KEY = 'webpulse.forecastModel';
+
+/** The self-learning forecaster. What it learns about this device's network survives reloads. */
+export const predictor = new AdaptivePredictor();
+try {
+  const saved = localStorage.getItem(MODEL_KEY);
+  if (saved) predictor.importModel(JSON.parse(saved));
+} catch {
+  // Unreadable or blocked storage: start from the hand-set prior.
+}
 
 /**
  * Shared singletons with no timers of their own: the prediction engine, the transport and the
  * values the transport needs (token, simulation session, current policy).
  */
-export const engine = new NetworkEngine(Date.now());
+export const engine = new NetworkEngine(Date.now(), { predictor });
+
+/**
+ * The real-network model, set aside while a simulation runs. Sim Lab's faults are not this
+ * network's behaviour, so whatever the forecaster learns from them is discarded when it ends.
+ */
+let realNetworkModel: LearnedModel | null = null;
+
+/** Saves the learned model, unless a simulation is running (then nothing real was learned). */
+export function saveForecastModel(): void {
+  if (useApp.getState().simSessionId) return;
+  try {
+    localStorage.setItem(MODEL_KEY, JSON.stringify(predictor.exportModel()));
+  } catch {
+    // Not persisted when storage is blocked; learning still applies to this session.
+  }
+}
+
+/** Forgets everything the forecaster learned, here and in storage. */
+export function resetForecastModel(): void {
+  predictor.resetLearning();
+  if (useApp.getState().simSessionId) realNetworkModel = predictor.exportModel();
+  try {
+    localStorage.removeItem(MODEL_KEY);
+  } catch {
+    // Nothing stored to remove.
+  }
+}
 
 let token: string | null = null;
 let policy: AdaptationPolicy | null = null;
@@ -42,6 +85,12 @@ export function getPolicy(): AdaptationPolicy | null {
 }
 
 export function setSimSession(id: string | null): void {
+  const wasSimulating = useApp.getState().simSessionId !== null;
+  if (id && !wasSimulating) realNetworkModel = predictor.exportModel();
+  if (!id && wasSimulating && realNetworkModel) {
+    predictor.importModel(realNetworkModel);
+    realNetworkModel = null;
+  }
   try {
     if (id) localStorage.setItem(SIM_KEY, id);
     else localStorage.removeItem(SIM_KEY);
@@ -52,6 +101,7 @@ export function setSimSession(id: string | null): void {
 }
 
 useApp.setState({ simSessionId: readSimSession() });
+if (useApp.getState().simSessionId) realNetworkModel = predictor.exportModel();
 
 export const transport = new Transport({
   getToken: () => token,

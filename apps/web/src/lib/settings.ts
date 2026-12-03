@@ -1,10 +1,12 @@
 import { DEFAULT_POLICY_OPTIONS, DEFAULT_THRESHOLDS, HeuristicPredictor } from '@webpulse/core';
 import { create } from 'zustand';
-import { engine } from './context';
+import { engine, predictor } from './context';
 
 export interface Settings {
   /** Off = always behave as HEALTHY (a reactive app), for side-by-side comparison. */
   adaptationEnabled: boolean;
+  /** Let the forecaster re-weight itself from the outcomes it observes on this device. */
+  learnForecast: boolean;
   horizonS: number;
   degradedLatencyMs: number;
   criticalLatencyMs: number;
@@ -16,6 +18,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   adaptationEnabled: true,
+  learnForecast: true,
   horizonS: 15,
   degradedLatencyMs: DEFAULT_THRESHOLDS.degradedLatencyMs,
   criticalLatencyMs: DEFAULT_THRESHOLDS.criticalLatencyMs,
@@ -48,6 +51,7 @@ function apply(s: Settings): void {
     minConfidence: s.minConfidence,
   };
   engine.policyOptions = { ...engine.policyOptions, prefetchRisk: s.prefetchRisk };
+  if (predictor.learningEnabled !== s.learnForecast) predictor.setLearningEnabled(s.learnForecast);
   if (engine.predictor instanceof HeuristicPredictor) {
     engine.predictor.config.horizonS = s.horizonS;
     engine.predictor.config.degradedLatencyMs = s.degradedLatencyMs;

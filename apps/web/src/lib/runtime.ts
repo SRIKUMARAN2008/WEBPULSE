@@ -1,6 +1,6 @@
 import { policyFor, type AdaptationPolicy, type Evaluation } from '@webpulse/core';
 import { logEvent, pushHistory, useApp } from '../stores/app';
-import { engine, getPolicy, setPolicy, transport } from './context';
+import { engine, getPolicy, saveForecastModel, setPolicy, transport } from './context';
 import { reloadEntities } from './entities';
 import { useSettings } from './settings';
 import { warmCaches } from './prefetch';
@@ -11,6 +11,7 @@ import { initSync, onReconnect, syncTick } from './sync';
 const EVALUATE_EVERY_MS = 1000;
 const PROBE_CHECK_MS = 250;
 const PROBE_TIMEOUT_MS = 4000;
+const SAVE_MODEL_EVERY_MS = 30_000;
 
 let started = false;
 let probeInFlight = false;
@@ -131,4 +132,6 @@ export async function startRuntime(): Promise<void> {
   setInterval(() => {
     syncTick().catch((err: unknown) => logEvent('warning', `Sync error: ${String(err)}`));
   }, 500);
+  setInterval(saveForecastModel, SAVE_MODEL_EVERY_MS);
+  window.addEventListener('pagehide', saveForecastModel);
 }

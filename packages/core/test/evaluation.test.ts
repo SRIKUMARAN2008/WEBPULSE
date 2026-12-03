@@ -79,6 +79,9 @@ describe('scorePredictions', () => {
     expect(m.f1).toBe(0.5);
     expect(m.falseAlarmRate).toBe(0.5);
     expect(m.meanLeadTimeMs).toBe(10_000);
+    // Brier: ((0.9-1)² + (0.1-1)² + (0.9-0)² + (0.1-0)²) / 4 = 0.41
+    expect(m.brierScore).toBeCloseTo(0.41, 10);
+    expect(m.logLoss).toBeCloseTo((-2 * Math.log(0.9) - 2 * Math.log(0.1)) / 4, 10);
   });
 
   it('returns N/A (null) instead of inventing numbers', () => {
@@ -88,6 +91,7 @@ describe('scorePredictions', () => {
     expect(m.f1).toBeNull();
     expect(m.meanLeadTimeMs).toBeNull();
     expect(m.falseAlarmRate).toBe(0);
+    expect(scorePredictions([], () => false, [], 100_000, OPTS).brierScore).toBeNull();
   });
 
   it('skips insufficient, during-event and censored predictions', () => {

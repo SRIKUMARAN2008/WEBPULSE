@@ -1,0 +1,126 @@
+{
+  "generatedAt": "2026-12-03T13:35:59.280Z",
+  "seeds": [1, 2, 3, 4, 5],
+  "results": [
+    {
+      "stream": "degrading-network ×8",
+      "description": "The same network degrading the same way, eight times in a row (about 12 min).",
+      "forecasters": [
+        {
+          "label": "Hand-set (prior)",
+          "labelled": 2224,
+          "truePositives": 118,
+          "falsePositives": 114,
+          "falseNegatives": 482,
+          "trueNegatives": 1510,
+          "precision": 0.5086206896551724,
+          "recall": 0.19666666666666666,
+          "f1": 0.28365384615384615,
+          "falseAlarmRate": 0.07019704433497537,
+          "events": 40,
+          "warnedEvents": 40,
+          "meanLeadTimeS": 2.95,
+          "brierScore": 0.23120944209402877,
+          "logLoss": 0.9419001098688391
+        },
+        {
+          "label": "Self-learning",
+          "labelled": 2224,
+          "truePositives": 222,
+          "falsePositives": 37,
+          "falseNegatives": 378,
+          "trueNegatives": 1587,
+          "precision": 0.8571428571428571,
+          "recall": 0.37,
+          "f1": 0.5168800931315483,
+          "falseAlarmRate": 0.022783251231527094,
+          "events": 40,
+          "warnedEvents": 40,
+          "meanLeadTimeS": 5.55,
+          "brierScore": 0.15097322675239638,
+          "logLoss": 0.5129830220485491
+        }
+      ]
+    },
+    {
+      "stream": "flaky-commute ×8",
+      "description": "A train line with tunnels, eight times in a row (about 9 min).",
+      "forecasters": [
+        {
+          "label": "Hand-set (prior)",
+          "labelled": 1636,
+          "truePositives": 216,
+          "falsePositives": 134,
+          "falseNegatives": 570,
+          "trueNegatives": 716,
+          "precision": 0.6171428571428571,
+          "recall": 0.2748091603053435,
+          "f1": 0.38028169014084506,
+          "falseAlarmRate": 0.15764705882352942,
+          "events": 88,
+          "warnedEvents": 48,
+          "meanLeadTimeS": 5.375,
+          "brierScore": 0.40895424510212375,
+          "logLoss": 1.987374665291761
+        },
+        {
+          "label": "Self-learning",
+          "labelled": 1636,
+          "truePositives": 218,
+          "falsePositives": 39,
+          "falseNegatives": 568,
+          "trueNegatives": 811,
+          "precision": 0.8482490272373541,
+          "recall": 0.27735368956743,
+          "f1": 0.4180249280920421,
+          "falseAlarmRate": 0.04588235294117647,
+          "events": 88,
+          "warnedEvents": 48,
+          "meanLeadTimeS": 5.375,
+          "brierScore": 0.3268377217362212,
+          "logLoss": 1.0985882076239037
+        }
+      ]
+    },
+    {
+      "stream": "mixed",
+      "description": "A network that keeps changing character: degrading, steady-but-slow and flaky, interleaved (about 11 min).",
+      "forecasters": [
+        {
+          "label": "Hand-set (prior)",
+          "labelled": 2618,
+          "truePositives": 129,
+          "falsePositives": 143,
+          "falseNegatives": 407,
+          "trueNegatives": 1939,
+          "precision": 0.4742647058823529,
+          "recall": 0.24067164179104478,
+          "f1": 0.3193069306930693,
+          "falseAlarmRate": 0.0686839577329491,
+          "events": 45,
+          "warnedEvents": 31,
+          "meanLeadTimeS": 4.580645161290323,
+          "brierScore": 0.20903472069846232,
+          "logLoss": 0.8841680601720051
+        },
+        {
+          "label": "Self-learning",
+          "labelled": 2618,
+          "truePositives": 65,
+          "falsePositives": 103,
+          "falseNegatives": 471,
+          "trueNegatives": 1979,
+          "precision": 0.3869047619047619,
+          "recall": 0.12126865671641791,
+          "f1": 0.18465909090909094,
+          "falseAlarmRate": 0.0494716618635927,
+          "events": 45,
+          "warnedEvents": 19,
+          "meanLeadTimeS": 5.052631578947368,
+          "brierScore": 0.19949590138392523,
+          "logLoss": 0.7156146082604259
+        }
+      ]
+    }
+  ]
+}

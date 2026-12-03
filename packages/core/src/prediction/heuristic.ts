@@ -29,6 +29,12 @@ export interface HeuristicConfig {
     failureRateRising: number;
     timeoutRate: number;
     consecutiveFailures: number;
+    /**
+     * Failures anywhere in the last minute. Weight 0 here (the hand-set score ignores it); the
+     * self-learning predictor can give it weight on networks where outages recur, like a train
+     * line with tunnels.
+     */
+    recentTrouble: number;
   };
 }
 
@@ -49,6 +55,7 @@ export const DEFAULT_HEURISTIC_CONFIG: HeuristicConfig = {
     failureRateRising: 1.5,
     timeoutRate: 2,
     consecutiveFailures: 2.5,
+    recentTrouble: 0,
   },
 };
 
@@ -81,6 +88,7 @@ export function normaliseFeatures(
     failureRateRising: clamp(f.failureRateDelta / 0.3, -1, 1),
     timeoutRate: clamp(f.timeoutRateShort / 0.3, 0, 1),
     consecutiveFailures: clamp(f.consecutiveFailures / 3, 0, 1),
+    recentTrouble: clamp(f.failureRateLong / 0.3, 0, 1),
   };
 }
 
@@ -90,7 +98,7 @@ export function normaliseFeatures(
  * contributor so the UI can show why the risk is what it is.
  */
 export class HeuristicPredictor implements Predictor {
-  readonly name = 'heuristic-logistic-v1';
+  readonly name: string = 'heuristic-logistic-v1';
   readonly config: HeuristicConfig;
 
   constructor(config: Partial<HeuristicConfig> = {}) {

@@ -46,6 +46,7 @@
     "dev:web": "npm run dev -w @webpulse/web",
     "build": "npm run build -w @webpulse/web",
     "bench": "tsx apps/server/scripts/bench.ts",
+    "eval:forecast": "tsx apps/server/scripts/forecast-eval.ts",
     "e2e": "npm run build && npm run e2e -w @webpulse/web",
     "build:vercel": "node scripts/build-vercel.mjs"
   },

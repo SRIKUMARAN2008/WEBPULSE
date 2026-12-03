@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T12:49:01.200Z",
+  "generatedAt": "2026-12-03T13:38:30.933Z",
   "summary": {
     "runs": 3,
     "seeds": [1, 2, 3],
@@ -10,15 +10,15 @@
       "lost": 144,
       "duplicates": 0,
       "integrityMismatches": 75,
-      "blockedMs": 230580,
-      "maxBlockedMs": 8023,
+      "blockedMs": 226096,
+      "maxBlockedMs": 8017,
       "meanDrainMs": null,
       "requests": 420,
       "failedRequests": 144,
       "probeRequests": 0,
       "bytesSent": 21468,
-      "meanAckDelayMs": 487.6666666666667,
-      "p95AckDelayMs": 1699
+      "meanAckDelayMs": 476.7427536231884,
+      "p95AckDelayMs": 1621
     },
     "queueOnly": {
       "intendedWrites": 420,
@@ -28,13 +28,13 @@
       "integrityMismatches": 0,
       "blockedMs": 0,
       "maxBlockedMs": 0,
-      "meanDrainMs": 10055,
-      "requests": 197,
-      "failedRequests": 18,
+      "meanDrainMs": 12173.666666666666,
+      "requests": 186,
+      "failedRequests": 19,
       "probeRequests": 0,
-      "bytesSent": 176005,
-      "meanAckDelayMs": 8476.666666666666,
-      "p95AckDelayMs": 35836
+      "bytesSent": 192250,
+      "meanAckDelayMs": 9808.333333333334,
+      "p95AckDelayMs": 35487
     },
     "webpulse": {
       "intendedWrites": 420,
@@ -44,36 +44,37 @@
       "integrityMismatches": 0,
       "blockedMs": 0,
       "maxBlockedMs": 0,
-      "meanDrainMs": 7829.666666666667,
-      "requests": 206,
+      "meanDrainMs": 7620,
+      "requests": 207,
       "failedRequests": 1,
       "probeRequests": 43,
-      "bytesSent": 69129,
-      "meanAckDelayMs": 10175.666666666666,
-      "p95AckDelayMs": 31622
+      "bytesSent": 68638,
+      "meanAckDelayMs": 9743,
+      "p95AckDelayMs": 31671
     },
     "prediction": {
-      "labelled": 69,
-      "truePositives": 13,
+      "labelled": 74,
+      "truePositives": 19,
       "falsePositives": 0,
-      "falseNegatives": 32,
-      "trueNegatives": 24,
+      "falseNegatives": 26,
+      "trueNegatives": 29,
       "precision": 1,
-      "recall": 0.28888888888888886,
-      "f1": 0.4482758620689655,
+      "recall": 0.4222222222222222,
+      "f1": 0.59375,
       "falseAlarmRate": 0,
       "events": 3,
       "missedEvents": 0,
-      "meanLeadTimeS": 4.333333333333333
+      "meanLeadTimeS": 6.333333333333333,
+      "brierScore": 0.3080360124355
     },
-    "meanOfflineFirstLeadS": 17.4,
+    "meanOfflineFirstLeadS": 16.26666666666667,
     "offlineFirstBeforeOutage": 3
   },
   "results": [
     {
       "scenario": "degrading-network",
       "seed": 1,
-      "startedAt": "2026-12-01T12:47:49.843Z",
+      "startedAt": "2026-12-03T13:37:19.011Z",
       "durationMs": 70000,
       "writeIntervalMs": 500,
       "baseline": {
@@ -81,14 +82,14 @@
         "intendedWrites": 140,
         "acked": 89,
         "lost": 51,
-        "blockedMs": 70389,
-        "maxBlockedMs": 8006,
+        "blockedMs": 68133,
+        "maxBlockedMs": 8011,
         "drainMs": null,
         "requests": 140,
         "failedRequests": 51,
         "bytesSent": 6524,
-        "meanAckDelayMs": 487,
-        "p95AckDelayMs": 1621,
+        "meanAckDelayMs": 476,
+        "p95AckDelayMs": 1565,
         "integrity": {
           "matching": 32,
           "missing": 12,
@@ -104,13 +105,13 @@
         "lost": 0,
         "blockedMs": 0,
         "maxBlockedMs": 0,
-        "drainMs": 1601,
-        "requests": 80,
-        "failedRequests": 5,
+        "drainMs": 9410,
+        "requests": 66,
+        "failedRequests": 6,
         "probeRequests": 0,
-        "bytesSent": 55898,
-        "meanAckDelayMs": 5615,
-        "p95AckDelayMs": 23245,
+        "bytesSent": 67139,
+        "meanAckDelayMs": 8991,
+        "p95AckDelayMs": 30945,
         "integrity": {
           "matching": 54,
           "missing": 0,
@@ -126,13 +127,13 @@
         "lost": 0,
         "blockedMs": 0,
         "maxBlockedMs": 0,
-        "drainMs": 8410,
+        "drainMs": 8393,
         "requests": 68,
-        "failedRequests": 0,
-        "probeRequests": 15,
-        "bytesSent": 23141,
-        "meanAckDelayMs": 10512,
-        "p95AckDelayMs": 31152,
+        "failedRequests": 1,
+        "probeRequests": 13,
+        "bytesSent": 23583,
+        "meanAckDelayMs": 10780,
+        "p95AckDelayMs": 31671,
         "integrity": {
           "matching": 54,
           "missing": 0,
@@ -142,52 +143,54 @@
         "duplicates": 0
       },
       "prediction": {
-        "labelled": 22,
+        "labelled": 25,
         "insufficient": 2,
-        "duringEvent": 34,
+        "duringEvent": 31,
         "censored": 12,
-        "truePositives": 3,
+        "truePositives": 6,
         "falsePositives": 0,
-        "falseNegatives": 12,
-        "trueNegatives": 7,
+        "falseNegatives": 9,
+        "trueNegatives": 10,
         "precision": 1,
-        "recall": 0.2,
-        "f1": 0.33333333333333337,
+        "recall": 0.4,
+        "f1": 0.5714285714285715,
         "falseAlarmRate": 0,
         "events": 1,
         "missedEvents": 0,
-        "meanLeadTimeMs": 3000
+        "meanLeadTimeMs": 6000,
+        "brierScore": 0.2917484066750241,
+        "logLoss": 1.1470656413159153
       },
-      "samples": 83,
-      "offlineFirstLeadS": 17.4,
-      "firstAdaptationLeadS": 17.4,
+      "samples": 81,
+      "offlineFirstLeadS": 17.6,
+      "firstAdaptationLeadS": 17.6,
       "modeTimeline": [
         {
-          "t": 1011,
+          "t": 1019,
           "mode": "HEALTHY"
         },
         {
-          "t": 20569,
+          "t": 20407,
           "mode": "STABLE"
         },
         {
-          "t": 22576,
+          "t": 22425,
           "mode": "CRITICAL"
         },
         {
-          "t": 42940,
+          "t": 44566,
           "mode": "OFFLINE"
         },
         {
-          "t": 56980,
+          "t": 56631,
           "mode": "RECOVERING"
         },
         {
-          "t": 63033,
+          "t": 62734,
           "mode": "STABLE"
         },
         {
-          "t": 68056,
+          "t": 68156,
           "mode": "HEALTHY"
         }
       ]
@@ -195,7 +198,7 @@
     {
       "scenario": "degrading-network",
       "seed": 2,
-      "startedAt": "2026-12-01T12:47:49.949Z",
+      "startedAt": "2026-12-03T13:37:19.155Z",
       "durationMs": 70000,
       "writeIntervalMs": 500,
       "baseline": {
@@ -203,14 +206,14 @@
         "intendedWrites": 140,
         "acked": 92,
         "lost": 48,
-        "blockedMs": 84480,
-        "maxBlockedMs": 8023,
+        "blockedMs": 83220,
+        "maxBlockedMs": 8017,
         "drainMs": null,
         "requests": 140,
         "failedRequests": 48,
         "bytesSent": 7242,
-        "meanAckDelayMs": 489,
-        "p95AckDelayMs": 1535,
+        "meanAckDelayMs": 471,
+        "p95AckDelayMs": 1474,
         "integrity": {
           "matching": 37,
           "missing": 15,
@@ -226,13 +229,13 @@
         "lost": 0,
         "blockedMs": 0,
         "maxBlockedMs": 0,
-        "drainMs": 14034,
-        "requests": 60,
+        "drainMs": 13121,
+        "requests": 61,
         "failedRequests": 7,
         "probeRequests": 0,
-        "bytesSent": 51081,
-        "meanAckDelayMs": 8151,
-        "p95AckDelayMs": 28530,
+        "bytesSent": 54076,
+        "meanAckDelayMs": 9036,
+        "p95AckDelayMs": 30618,
         "integrity": {
           "matching": 61,
           "missing": 0,
@@ -248,13 +251,13 @@
         "lost": 0,
         "blockedMs": 0,
         "maxBlockedMs": 0,
-        "drainMs": 8320,
-        "requests": 68,
-        "failedRequests": 1,
-        "probeRequests": 14,
-        "bytesSent": 23316,
-        "meanAckDelayMs": 10832,
-        "p95AckDelayMs": 31622,
+        "drainMs": 7161,
+        "requests": 70,
+        "failedRequests": 0,
+        "probeRequests": 15,
+        "bytesSent": 22216,
+        "meanAckDelayMs": 9247,
+        "p95AckDelayMs": 28122,
         "integrity": {
           "matching": 61,
           "missing": 0,
@@ -264,52 +267,58 @@
         "duplicates": 0
       },
       "prediction": {
-        "labelled": 23,
+        "labelled": 25,
         "insufficient": 2,
-        "duringEvent": 32,
+        "duringEvent": 30,
         "censored": 13,
-        "truePositives": 5,
+        "truePositives": 7,
         "falsePositives": 0,
-        "falseNegatives": 10,
-        "trueNegatives": 8,
+        "falseNegatives": 8,
+        "trueNegatives": 10,
         "precision": 1,
-        "recall": 0.3333333333333333,
-        "f1": 0.5,
+        "recall": 0.4666666666666667,
+        "f1": 0.6363636363636364,
         "falseAlarmRate": 0,
         "events": 1,
         "missedEvents": 0,
-        "meanLeadTimeMs": 5000
+        "meanLeadTimeMs": 7000,
+        "brierScore": 0.2928623835632569,
+        "logLoss": 1.1532163236118629
       },
-      "samples": 82,
-      "offlineFirstLeadS": 18.4,
-      "firstAdaptationLeadS": 18.4,
+      "samples": 85,
+      "offlineFirstLeadS": 15.6,
+      "firstAdaptationLeadS": 17.6,
       "modeTimeline": [
         {
-          "t": 1021,
+          "t": 1004,
           "mode": "HEALTHY"
         },
         {
-          "t": 19524,
+          "t": 20374,
           "mode": "STABLE"
         },
         {
-          "t": 21568,
+          "t": 22392,
+          "mode": "DEGRADED"
+        },
+        {
+          "t": 24407,
           "mode": "CRITICAL"
         },
         {
-          "t": 45954,
+          "t": 42526,
           "mode": "OFFLINE"
         },
         {
-          "t": 56026,
+          "t": 56599,
           "mode": "RECOVERING"
         },
         {
-          "t": 63088,
+          "t": 62701,
           "mode": "STABLE"
         },
         {
-          "t": 68125,
+          "t": 68123,
           "mode": "HEALTHY"
         }
       ]
@@ -317,7 +326,7 @@
     {
       "scenario": "degrading-network",
       "seed": 3,
-      "startedAt": "2026-12-01T12:47:49.954Z",
+      "startedAt": "2026-12-03T13:37:19.160Z",
       "durationMs": 70000,
       "writeIntervalMs": 500,
       "baseline": {
@@ -325,14 +334,14 @@
         "intendedWrites": 140,
         "acked": 95,
         "lost": 45,
-        "blockedMs": 75711,
-        "maxBlockedMs": 8019,
+        "blockedMs": 74743,
+        "maxBlockedMs": 8010,
         "drainMs": null,
         "requests": 140,
         "failedRequests": 45,
         "bytesSent": 7702,
-        "meanAckDelayMs": 487,
-        "p95AckDelayMs": 1699,
+        "meanAckDelayMs": 483,
+        "p95AckDelayMs": 1621,
         "integrity": {
           "matching": 37,
           "missing": 20,
@@ -348,13 +357,13 @@
         "lost": 0,
         "blockedMs": 0,
         "maxBlockedMs": 0,
-        "drainMs": 14530,
-        "requests": 57,
+        "drainMs": 13990,
+        "requests": 59,
         "failedRequests": 6,
         "probeRequests": 0,
-        "bytesSent": 69026,
-        "meanAckDelayMs": 11664,
-        "p95AckDelayMs": 35836,
+        "bytesSent": 71035,
+        "meanAckDelayMs": 11398,
+        "p95AckDelayMs": 35487,
         "integrity": {
           "matching": 66,
           "missing": 0,
@@ -370,13 +379,13 @@
         "lost": 0,
         "blockedMs": 0,
         "maxBlockedMs": 0,
-        "drainMs": 6759,
-        "requests": 70,
+        "drainMs": 7306,
+        "requests": 69,
         "failedRequests": 0,
-        "probeRequests": 14,
-        "bytesSent": 22672,
-        "meanAckDelayMs": 9183,
-        "p95AckDelayMs": 28130,
+        "probeRequests": 15,
+        "bytesSent": 22839,
+        "meanAckDelayMs": 9202,
+        "p95AckDelayMs": 28706,
         "integrity": {
           "matching": 66,
           "missing": 0,
@@ -390,52 +399,54 @@
         "insufficient": 2,
         "duringEvent": 31,
         "censored": 13,
-        "truePositives": 5,
+        "truePositives": 6,
         "falsePositives": 0,
-        "falseNegatives": 10,
+        "falseNegatives": 9,
         "trueNegatives": 9,
         "precision": 1,
-        "recall": 0.3333333333333333,
-        "f1": 0.5,
+        "recall": 0.4,
+        "f1": 0.5714285714285715,
         "falseAlarmRate": 0,
         "events": 1,
         "missedEvents": 0,
-        "meanLeadTimeMs": 5000
+        "meanLeadTimeMs": 6000,
+        "brierScore": 0.3408081318445822,
+        "logLoss": 1.3490683307694995
       },
       "samples": 84,
-      "offlineFirstLeadS": 16.4,
-      "firstAdaptationLeadS": 18.4,
+      "offlineFirstLeadS": 15.6,
+      "firstAdaptationLeadS": 17.6,
       "modeTimeline": [
         {
-          "t": 1016,
+          "t": 1003,
           "mode": "HEALTHY"
         },
         {
-          "t": 19520,
+          "t": 20355,
           "mode": "STABLE"
         },
         {
-          "t": 21564,
+          "t": 22373,
           "mode": "DEGRADED"
         },
         {
-          "t": 23594,
+          "t": 24387,
           "mode": "CRITICAL"
         },
         {
-          "t": 45950,
+          "t": 42507,
           "mode": "OFFLINE"
         },
         {
-          "t": 56021,
+          "t": 56579,
           "mode": "RECOVERING"
         },
         {
-          "t": 62072,
+          "t": 62681,
           "mode": "STABLE"
         },
         {
-          "t": 67109,
+          "t": 68103,
           "mode": "HEALTHY"
         }
       ]
