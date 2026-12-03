@@ -24,3 +24,6 @@ dev-dist/
 .vercel/
 # Private prep notes (registration ID, payment details)
 READINESS_CHECKLIST.md
+
+# Rendered demo video (large binary; upload it, do not commit it)
+apps/web/video/out/

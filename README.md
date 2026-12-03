@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://webpulse-eight.vercel.app"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-webpulse--eight.vercel.app-8ea2ff?style=flat-square&logo=vercel&logoColor=white"></a>
+  <a href="https://youtu.be/HuyyNrkLXJM"><img alt="Demo video" src="https://img.shields.io/badge/demo%20video-3%20min-ff0033?style=flat-square&logo=youtube&logoColor=white"></a>
   <a href="https://github.com/SRIKUMARAN2008/WEBPULSE/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/SRIKUMARAN2008/WEBPULSE/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <img alt="Tests" src="https://img.shields.io/badge/tests-139%20unit%20%C2%B7%2026%20e2e-34d399?style=flat-square">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-38bdf8?style=flat-square"></a>
@@ -19,6 +20,7 @@
 
 <p align="center">
   <b><a href="https://webpulse-eight.vercel.app">Live demo</a></b> ·
+  <b><a href="https://youtu.be/HuyyNrkLXJM">Demo video</a></b> ·
   <a href="#-quick-start">Quick start</a> ·
   <a href="#-measured-results">Results</a> ·
   <a href="#-3-minute-demo">3-minute demo</a> ·
@@ -242,6 +244,8 @@ E2E tests start their own server on port 8799 (in-memory database, simulation on
 
 ## 🎬 3-minute demo
 
+**Watch it:** [WebPulse demo video (2:59, YouTube)](https://youtu.be/HuyyNrkLXJM). It follows the steps below.
+
 The **Overview** has a five-step demo guide that ticks each step off as the app observes it, and the forecast chart draws the next 15 seconds ahead of "now": the dashed projection and its uncertainty cone, against the degradation threshold. Press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) anywhere for the command menu.
 
 1. Open **Workspace** and add a couple of tasks and a note. They show `synced` within a few seconds.
@@ -332,6 +336,7 @@ Locally, `neon env pull` writes both URLs to `.env.local` (gitignored), and `npm
 - **Photos:** the ten images in that corridor are from [Unsplash](https://unsplash.com) (Unsplash License), resized and self-hosted in `apps/web/public/stream/` because the CSP only allows same-origin images.
 - **Display font:** [Satoshi](https://www.fontshare.com/fonts/satoshi) by Indian Type Foundry, under the ITF Free Font License, loaded from Fontshare's CDN. The licence doesn't allow the font file in a public repository, so it is not committed.
 - **Colour palette:** the neutral and network-mode colours are values from [Radix Colors](https://www.radix-ui.com/colors) (MIT, WorkOS) dark scales, copied into the CSS tokens rather than installed as a package.
+- **Demo video:** the walkthrough was recorded automatically by a Playwright script driving this app (a local production build with simulation on, the same code as the live site). The narration is an AI voice, Microsoft's neural text-to-speech (`en-US-BrianMultilingualNeural`, via the `edge-tts` Python package), not a human recording, and ffmpeg assembled the video.
 - **Services:** Vercel (hosting), Neon (Postgres), GitHub Actions (CI and the keep-warm ping) and Fontshare's CDN (the Satoshi font).
 
 ## 📄 License
