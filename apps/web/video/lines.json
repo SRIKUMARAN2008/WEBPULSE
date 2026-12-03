@@ -1,0 +1,17 @@
+{
+  "hook1": "Most web apps only find out the network's gone when a request fails. WebPulse sees it coming. This scenario starts healthy, and then the latency starts to climb.",
+  "hook3": "And there it is. It's already switched to offline-first, while the phase still says ramp. The actual outage is still about {n} seconds away.",
+  "hook4": "Every adaptation shows up here, the moment it kicks in.",
+  "problem": "This is challenge S-N-H W-D zero-four: an app that sees degradation coming, and changes how it works before it happens, without losing or duplicating a single write.",
+  "outage": "Okay, now the outage has started. But I can keep working. This task is saved on the device and queued. And search still works, it just runs right here on the device, since the server can't be reached.",
+  "recovery": "And when the network comes back, the queue drains, and every write is confirmed exactly once.",
+  "proactive": "This card is the brief's own example, running live. When the forecast warns, WebPulse downloads what it needs, queues non-critical requests, compresses its payloads and goes offline-first, each step timed against the first failed request.",
+  "conflict1": "Now, a conflict. I edit a task offline, while another device changes the same task on the server.",
+  "conflict2": "Nothing gets silently overwritten. I get to choose: keep mine, keep the server's, or merge them.",
+  "bench1": "Now, the numbers. Same seeded scenario, three clients. A conventional app lost 144 out of 420 writes. A plain offline queue lost none, and neither did WebPulse.",
+  "bench2": "So what does prediction actually add? The queue gives you safety; the forecast gives you efficiency. One failed sync request instead of eighteen, and sixty percent fewer bytes, because it went offline-first before the outage.",
+  "bench3": "There is a cost: a write waits about 1.7 seconds longer for server confirmation, safe in the local queue the whole time. And on average, the forecast went offline-first 17 seconds before the outage.",
+  "how": "And no, the forecaster isn't machine learning. It's a logistic score over eight hand-weighted network features, set before the test scenarios existed. Every forecast shows what drove it, and it steers all seven adaptation areas.",
+  "close": "And even with no network at all, it reloads with your work. 139 unit tests, 26 end-to-end tests, open source, and live at webpulse-eight dot vercel dot app.",
+  "hook3x": "And there it is. It's already switched to offline-first, and the actual outage is still about {n} seconds away."
+}

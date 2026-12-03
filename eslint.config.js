@@ -15,6 +15,8 @@ export default tseslint.config(
       '**/test-results/**',
       '**/playwright-report/**',
       '.claude/**',
+      // Demo-video tooling: one-off Node/browser scripts, not part of the app.
+      'apps/web/video/**',
     ],
   },
   js.configs.recommended,
